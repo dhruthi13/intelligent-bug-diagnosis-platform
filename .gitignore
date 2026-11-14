@@ -37,3 +37,6 @@ Thumbs.db
 # Generated vector database
 backend/vector_store/
 backend/chroma_db/
+# Generated vector database
+backend/vector_store/
+backend/chroma_db/

@@ -1,0 +1,28 @@
+flowchart LR
+    UI[Bug Submission UI] --> API[Backend API Layer]
+    API --> VALID[Bug Report Validation]
+    VALID --> STORE[(SQLite Bug Database)]
+    API --> INTAKE[Historical Dataset Ingestion]
+    INTAKE --> CLEAN[Data Cleaning]
+    CLEAN --> CHUNK[Chunking]
+    CHUNK --> EMBED[Embedding Generation]
+    EMBED --> VECTOR[(ChromaDB Vector Store)]
+    UI --> SEARCH[Semantic Retrieval]
+    SEARCH --> VECTOR
+    VECTOR --> RAG[RAG Pipeline]
+    RAG --> AGENTS[AI Agent Layer]
+    AGENTS --> OUTPUT[Diagnosis and Recommendation Output]
+
+    subgraph Future Agents
+        Triage[Triage Agent]
+        Logs[Log Analysis Agent]
+        Root[Root Cause Agent]
+        Duplicate[Duplicate Detection Agent]
+        Remedy[Remediation Agent]
+    end
+
+    AGENTS --> Triage
+    AGENTS --> Logs
+    AGENTS --> Root
+    AGENTS --> Duplicate
+    AGENTS --> Remedy

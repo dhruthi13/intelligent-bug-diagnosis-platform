@@ -1,0 +1,79 @@
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_submit_bug_and_fetch():
+    payload = {
+        "title": "Login flow fails after password reset",
+        "description": "After resetting the password, the login page redirects to a blank screen. The error appears for both web and mobile sessions.",
+        "language": "Python",
+        "project_name": "Auth Service",
+        "component": "Login",
+        "severity": "high",
+        "priority": "urgent",
+        "error_logs": "RuntimeError: token expired",
+        "stack_trace": "Traceback: auth_service.py -> login()",
+    }
+
+    response = client.post("/api/bugs", json=payload)
+    assert response.status_code == 200, response.text
+    bug = response.json()
+    assert bug["title"] == payload["title"]
+    assert bug["bug_id"].startswith("BUG-")
+
+    list_response = client.get("/api/bugs")
+    assert list_response.status_code == 200
+    assert any(item["bug_id"] == bug["bug_id"] for item in list_response.json())
+
+    detail = client.get(f"/api/bugs/{bug['bug_id']}")
+    assert detail.status_code == 200
+    assert detail.json()["description"] == payload["description"]
+
+
+def test_invalid_bug_submission():
+    payload = {"title": "X", "description": ""}
+    response = client.post("/api/bugs", json=payload)
+    assert response.status_code == 422
+
+
+def test_upload_validation():
+    file = ("bad.exe", b"#!/usr/bin/env python\nprint('hello')", "application/octet-stream")
+    response = client.post("/api/bugs/upload", files={"file": file})
+    assert response.status_code == 400
+
+
+def test_knowledge_base_import_and_search():
+    payload = {
+        "records": [
+            {
+                "bug_id": "TEST-100",
+                "summary": "Database timeout after retry",
+                "description": "The application times out after repeated HTTP retries when the database pool is saturated.",
+                "product": "Core service",
+                "component": "database",
+                "severity": "high",
+                "priority": "high",
+                "status": "resolved",
+                "resolution": "Reduced retry loops and cleaned the queued jobs after a timeout.",
+                "comments": "The timeout loop caused repeated retries when the DB pool was exhausted.",
+                "error_logs": "TimeoutError: database pool exhausted",
+                "stack_trace": "at JobQueue.retry()"
+            }
+        ]
+    }
+
+    import_response = client.post("/api/knowledge-base/import", json=payload)
+    assert import_response.status_code == 200, import_response.text
+    assert import_response.json()["imported_records"] == 1
+
+    search_response = client.post(
+        "/api/knowledge-base/search",
+        json={"query": "The system times out after recursive retry loops when the database pool is full", "limit": 3},
+    )
+    assert search_response.status_code == 200, search_response.text
+    data = search_response.json()
+    assert "results" in data
+    assert data["results"]

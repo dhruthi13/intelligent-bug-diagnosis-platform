@@ -1,0 +1,72 @@
+[
+  {
+    "bug_id": "MOZ-1001",
+    "summary": "Tabs crash after memory pressure warning",
+    "description": "When a browser tab is closed under memory pressure, the application crashes and loses the active session. The error appears after opening more than twenty tabs.",
+    "product": "Firefox",
+    "component": "Tab Management",
+    "severity": "high",
+    "priority": "high",
+    "status": "resolved",
+    "resolution": "Prevented stale references from being preserved across tab closes and added a null guard before session update.",
+    "comments": "The issue correlates with a memory leak caused by event listeners remaining active after tab cleanup.",
+    "error_logs": "NullReferenceException: tabSession is null",
+    "stack_trace": "at BrowserSession.cleanup()\n at EventHandler.dispatch()"
+  },
+  {
+    "bug_id": "APACHE-2002",
+    "summary": "HTTP client retries timeout despite successful response",
+    "description": "The HTTP client retries requests even when a server returns a successful response due to a race condition in the request completion handler.",
+    "product": "Apache HttpClient",
+    "component": "Retry Logic",
+    "severity": "medium",
+    "priority": "high",
+    "status": "resolved",
+    "resolution": "The retry policy now checks the final response status before scheduling a retry and locks the completion callback to a single execution path.",
+    "comments": "Duplicate requests were triggered when the timeout callback fired after the main response was already delivered.",
+    "error_logs": "TimeoutException: request exceeded max retries",
+    "stack_trace": "at RetryHandler.execute()\n at HttpClient.send()"
+  },
+  {
+    "bug_id": "ECLIPSE-3003",
+    "summary": "Build workspace fails when project path contains non-ASCII characters",
+    "description": "The Eclipse build runner fails when a workspace path contains characters outside ASCII. A null pointer occurs while normalizing the path before build execution.",
+    "product": "Eclipse IDE",
+    "component": "Build System",
+    "severity": "high",
+    "priority": "medium",
+    "status": "resolved",
+    "resolution": "Normalized path handling to UTF-8 and ensured path validation occurs before build execution.",
+    "comments": "The builder assumed a locale-specific encoding and crashed during path sanitization.",
+    "error_logs": "NullPointerException: builderPath is null",
+    "stack_trace": "at BuildRunner.normalizePath()\n at WorkspaceBuilder.start()"
+  },
+  {
+    "bug_id": "MOZ-1012",
+    "summary": "Autofill suggestions do not clear after form reset",
+    "description": "Form autofill suggestions remain visible after the input is cleared and reset, creating stale data in the UI.",
+    "product": "Firefox",
+    "component": "Form Inputs",
+    "severity": "low",
+    "priority": "medium",
+    "status": "open",
+    "resolution": "Clear cached suggestion models when reset events are triggered.",
+    "comments": "The issue appears only for fields with stale session state.",
+    "error_logs": "StateWarning: stale completion cache",
+    "stack_trace": "at FormController.reset()\n at InputListener.onReset()"
+  },
+  {
+    "bug_id": "APACHE-2105",
+    "summary": "Connection pool exhaustion in worker threads",
+    "description": "The application opens a connection per thread and never releases the handle after exceptions, causing deadlocks under load.",
+    "product": "Apache Tomcat",
+    "component": "Connection Pool",
+    "severity": "critical",
+    "priority": "urgent",
+    "status": "resolved",
+    "resolution": "Ensure exception paths close the connection before returning to the pool and add metrics for active handle counts.",
+    "comments": "The root cause was a missing finally block in the error path.",
+    "error_logs": "PoolExhaustedException: maximum pool size reached",
+    "stack_trace": "at ConnectionManager.acquire()\n at WorkerThread.run()"
+  }
+]

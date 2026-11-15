@@ -13,7 +13,10 @@ class HistoricalBugRAG:
         storage_path = Path(__file__).resolve().parents[2] / "vector_store"
         storage_path.mkdir(parents=True, exist_ok=True)
         self.client = chromadb.PersistentClient(path=str(storage_path))
-        self.collection = self.client.get_or_create_collection(
+        self.collection = self._get_collection(collection_name)
+
+    def _get_collection(self, collection_name: str) -> Any:
+        return self.client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},
             embedding_function=None,
@@ -41,8 +44,13 @@ class HistoricalBugRAG:
         cleaned.setdefault("source", cleaned.get("source") or "synthetic")
         return cleaned
 
-    def import_records(self, records: Iterable[Dict[str, Any]]) -> Dict[str, Any]:
-        existing_ids = set(self.collection.get(include=[]).get("ids", []))
+    def import_records(
+        self,
+        records: Iterable[Dict[str, Any]],
+        collection_name: str | None = None,
+    ) -> Dict[str, Any]:
+        collection = self.collection if collection_name is None else self._get_collection(collection_name)
+        existing_ids = set(collection.get(include=[]).get("ids", []))
         cleaned_records = []
         seen_identifiers = set()
         for record in records:
@@ -54,7 +62,11 @@ class HistoricalBugRAG:
             cleaned_records.append(cleaned)
 
         if not cleaned_records:
-            return {"message": "No valid new records were supplied for import.", "imported_records": 0, "source": "dataset"}
+            return {
+                "message": "No valid new records were supplied for import.",
+                "imported_records": 0,
+                "source": "dataset",
+            }
 
         documents = []
         metadata = []
@@ -82,12 +94,16 @@ class HistoricalBugRAG:
                     "status": record.get("status", "new"),
                     "resolution": resolution,
                     "source": record.get("source", "synthetic"),
+                    "description": record.get("description", ""),
+                    "created_at": record.get("created_at", ""),
+                    "modified_at": record.get("modified_at", ""),
+                    "source_url": record.get("source_url", ""),
                 }
             )
             ids.append(bug_id)
 
         embeddings = self.model.encode(documents, batch_size=32, convert_to_numpy=True)
-        self.collection.add(ids=ids, embeddings=embeddings.tolist(), documents=documents, metadatas=metadata)
+        collection.add(ids=ids, embeddings=embeddings.tolist(), documents=documents, metadatas=metadata)
         return {"message": "Historical dataset imported successfully.", "imported_records": len(cleaned_records), "source": "dataset"}
 
     def import_file(self, file_path: str, file_format: str) -> Dict[str, Any]:
@@ -112,12 +128,19 @@ class HistoricalBugRAG:
 
         return self.import_records(records)
 
-    def get_stats(self) -> Dict[str, Any]:
-        count = self.collection.count()
-        return {"collection_name": self.collection.name, "record_count": count}
+    def get_stats(self, collection_name: str | None = None) -> Dict[str, Any]:
+        collection = self.collection if collection_name is None else self._get_collection(collection_name)
+        count = collection.count()
+        return {"collection_name": collection.name, "record_count": count}
 
-    def search(self, query: str, limit: int = 5) -> Dict[str, Any]:
-        count = self.collection.count()
+    def search(
+        self,
+        query: str,
+        limit: int = 5,
+        collection_name: str | None = None,
+    ) -> Dict[str, Any]:
+        collection = self.collection if collection_name is None else self._get_collection(collection_name)
+        count = collection.count()
         if count == 0:
             return {
                 "message": "No historical data has been indexed yet. Import a CSV or JSON dataset first.",
@@ -125,7 +148,7 @@ class HistoricalBugRAG:
             }
 
         embedding = self.model.encode([query], convert_to_numpy=True)
-        results = self.collection.query(
+        results = collection.query(
             query_embeddings=embedding.tolist(),
             n_results=limit,
             include=["documents", "metadatas", "distances"],
@@ -140,7 +163,7 @@ class HistoricalBugRAG:
                 {
                     "bug_id": metadata.get("bug_id", "unknown"),
                     "title": metadata.get("summary", "Historical bug"),
-                    "description": document[:400],
+                    "description": metadata.get("description") or document[:400],
                     "resolution": metadata.get("resolution", "No resolution recorded"),
                     "similarity_score": score,
                     "metadata": metadata,

@@ -1,0 +1,47 @@
+[
+  {
+    "bug_id": "MOZ-10954",
+    "summary": "Dialup properties needs to be exposed in prefs",
+    "description": "The dialup properties of the profile should be exposed in the prefs panels so\nthe user has an easy way to modify them.  The only other alternative would be to\nmake people go to the profile manager to edit them, but we don't have that in\nplace either.  Let's try the prefs panel approach first.",
+    "status": "RESOLVED",
+    "resolution": "WONTFIX",
+    "created_at": "1999-07-30T22:55:51Z",
+    "modified_at": "2008-05-14T18:44:15Z",
+    "product": "Firefox",
+    "component": "Settings UI",
+    "priority": "P3",
+    "severity": "normal",
+    "source": "mozilla_bugzilla",
+    "source_url": "https://bugzilla.mozilla.org/show_bug.cgi?id=10954"
+  },
+  {
+    "bug_id": "MOZ-14871",
+    "summary": "[Find] Find whole word only",
+    "description": "Please add \"Match Whole Word Only\" option to browser's \"Find on this page\"\ndialog.",
+    "status": "RESOLVED",
+    "resolution": "DUPLICATE",
+    "created_at": "1999-09-24T21:49:34Z",
+    "modified_at": "2017-01-28T19:55:08Z",
+    "product": "Firefox",
+    "component": "General",
+    "priority": "--",
+    "severity": "minor",
+    "source": "mozilla_bugzilla",
+    "source_url": "https://bugzilla.mozilla.org/show_bug.cgi?id=14871"
+  },
+  {
+    "bug_id": "MOZ-19118",
+    "summary": "Plug-In Manager (ui for choosing mimetype-plugin associations)",
+    "description": "I would really like a plug-in manager for my browser that allows me to choose\nwhich mime types are controlled by which plug-ins.\nIn the browser preferences window there should be a plug-in manager with all\navailable mime types listed. Under each mime type there should be a list of\ninstalled plug-ins that can handle that mime type.  Radio buttons can be used to\nselect the plug-in the user prefers for that mime type.\n\nFor example\n\n audio/midi\n    O LiveAudio\n    O LiveUpdate Crescendo version 4.02\n    O QuickTime Plug-in 4.0.3\n audio/aiff\n    O LiveAudio\n    O QuickTime Plug-in 4.0.3",
+    "status": "RESOLVED",
+    "resolution": "WONTFIX",
+    "created_at": "1999-11-17T22:58:26Z",
+    "modified_at": "2018-03-05T20:10:55Z",
+    "product": "Firefox",
+    "component": "Settings UI",
+    "priority": "--",
+    "severity": "normal",
+    "source": "mozilla_bugzilla",
+    "source_url": "https://bugzilla.mozilla.org/show_bug.cgi?id=19118"
+  }
+]

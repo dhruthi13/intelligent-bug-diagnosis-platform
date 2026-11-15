@@ -2,13 +2,18 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
 from app.agents.agent_orchestrator import AgentOrchestrator
 from app.database.database import SessionLocal, create_database
 from app.schemas.bug import BugCreate, BugReportResponse, ImportResponse, SearchRequest
+from app.services.bugzilla_collector import (
+    MOZILLA_COLLECTION_NAME,
+    BugzillaAPIError,
+    MozillaBugzillaCollector,
+)
 from app.services.bug_service import create_bug_record, delete_bug_report, get_all_bugs, get_bug_report
 from app.services.rag_service import HistoricalBugRAG
 
@@ -165,6 +170,28 @@ def knowledge_base_stats():
 @app.post("/api/knowledge-base/search")
 def search_knowledge_base(payload: SearchRequest):
     return app.state.rag_service.search(payload.query, limit=payload.limit)
+
+
+@app.post("/api/knowledge-base/mozilla/collect")
+def collect_mozilla_bugzilla(limit: int = Query(default=5, ge=1, le=25)):
+    try:
+        return MozillaBugzillaCollector().collect_and_index(app.state.rag_service, batch_size=limit)
+    except BugzillaAPIError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@app.get("/api/knowledge-base/mozilla/stats")
+def mozilla_knowledge_base_stats():
+    return app.state.rag_service.get_stats(collection_name=MOZILLA_COLLECTION_NAME)
+
+
+@app.post("/api/knowledge-base/mozilla/search")
+def search_mozilla_knowledge_base(payload: SearchRequest):
+    return app.state.rag_service.search(
+        payload.query,
+        limit=payload.limit,
+        collection_name=MOZILLA_COLLECTION_NAME,
+    )
 
 
 @app.post("/api/diagnosis/analyze")

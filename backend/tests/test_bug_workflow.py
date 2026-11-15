@@ -1,8 +1,16 @@
+import chromadb
+import numpy as np
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.rag_service import HistoricalBugRAG
 
 client = TestClient(app)
+
+
+class TestEmbeddingModel:
+    def encode(self, texts, batch_size=32, convert_to_numpy=True):
+        return np.ones((len(texts), 3), dtype=np.float32)
 
 
 def test_submit_bug_and_fetch():
@@ -45,7 +53,13 @@ def test_upload_validation():
     assert response.status_code == 400
 
 
-def test_knowledge_base_import_and_search():
+def test_knowledge_base_import_and_search(monkeypatch, tmp_path):
+    rag = HistoricalBugRAG.__new__(HistoricalBugRAG)
+    rag.client = chromadb.PersistentClient(path=str(tmp_path / "vector_store"))
+    rag.model = TestEmbeddingModel()
+    rag.collection = rag._get_collection("historical_bug_reports")
+    monkeypatch.setattr(app.state, "rag_service", rag)
+
     payload = {
         "records": [
             {

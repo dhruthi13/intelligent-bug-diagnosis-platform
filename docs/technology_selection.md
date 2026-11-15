@@ -1,29 +1,52 @@
 # Technology Selection
 
-## Frontend
+## 1. Frontend Technologies
 
-- React.js for building a responsive user interface
-- Vite for fast local development and build tooling
-- CSS for custom styling and dashboard design
+- **React 19.3.1:** Component-based frontend development.
+- **React DOM 19.3.1:** Rendering React components in the browser.
+- **Vite 8.3.6:** Frontend development server and production build tooling.
+- **@vitejs/plugin-react 6.1.2:** React integration with Vite.
+- **CSS:** Custom styling and responsive dashboard design.
+- **Oxlint 1.90.0:** Frontend code linting.
 
-## Backend
+## 2. Backend Technologies
 
-- Python and FastAPI for REST API development
-- Pydantic for request validation and type safety
-- SQLite for local persistence
-- SQLAlchemy for ORM-based database operations
+- **Python 3.12.6:** Primary backend programming language.
+- **FastAPI 0.115.0:** REST API development.
+- **Uvicorn 0.30.6:** ASGI server.
+- **Pydantic 2.9.2:** Request validation and data modelling.
+- **SQLAlchemy 2.0.36:** ORM-based database operations.
+- **SQLite:** Lightweight relational database for local persistence.
+- **python-multipart 0.0.9:** Multipart form data and file upload support.
 
-## AI and search
+## 3. AI and Semantic Search Technologies
 
-- Sentence Transformers for semantic embedding generation
-- ChromaDB for vector storage and similarity search
-- pandas for dataset processing
-- JSON and CSV import support for flexible historical data ingestion
+- **Sentence Transformers 3.2.1:** Semantic embedding generation.
+- **ChromaDB 0.5.23:** Vector storage, metadata management and similarity search.
+- **Pandas 2.2.3:** Historical dataset processing and cleaning.
+- **CSV and JSON:** Historical defect dataset ingestion formats.
 
-## Why these choices?
+## 4. Testing Technologies
 
-These technologies are lightweight, open-source, and easy to run on a local machine. They also align well with the project's future milestones, which will extend the platform from a retrieval system into a more complete multi-agent diagnosis workflow.
+- **Pytest 8.3.3:** Backend testing.
+- **HTTPX 0.27.2:** HTTP client operations and API testing.
 
-## Constraints and scope
+## 5. Technology Selection Justification
 
-This milestone deliberately avoids requiring a paid external LLM API. The application can be run locally using open-source libraries and a small synthetic test dataset. That keeps the project practical and reproducible for students and developers working in a local environment.
+The selected technologies are lightweight, open-source and suitable for local development.
+
+- React and Vite support component-based frontend development and efficient builds.
+- FastAPI provides a lightweight framework for backend REST services.
+- SQLite enables local relational data storage without requiring a separate database server.
+- Sentence Transformers generates semantic representations of bug reports.
+- ChromaDB provides vector storage and similarity-based retrieval.
+- Pandas simplifies historical defect dataset processing.
+- Pytest and HTTPX support backend testing and API validation.
+
+## 6. Constraints and Scope
+
+This milestone deliberately avoids requiring a paid external LLM API. The application is designed to run locally using open-source libraries and a small test dataset.
+
+The current milestone focuses on bug submission, historical defect ingestion, data processing, embedding generation, vector indexing and semantic retrieval.
+
+Advanced multi-agent orchestration, root-cause reasoning and automated remediation assistance are planned for subsequent milestones.

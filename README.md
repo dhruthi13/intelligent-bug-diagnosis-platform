@@ -213,14 +213,6 @@ The backend generates live Swagger docs at:
 
 - http://127.0.0.1:8000/docs
 
-## Screenshots
-
-Add screenshots here after running the app locally. Example placeholders:
-
-- Dashboard view
-- Submit bug form
-- Historical knowledge base
-- Semantic search results
 
 ## Future enhancements
 

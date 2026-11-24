@@ -1,0 +1,44 @@
+[
+  {
+    "bug_id": "BUG-001",
+    "title": "Login fails after password reset",
+    "description": "Users cannot log in after resetting their passwords.",
+    "programming_language": "Python",
+    "project": "Authentication Service",
+    "component": "Login API",
+    "severity": "High",
+    "priority": "High",
+    "error_log": "Invalid session token",
+    "stack_trace": "Exception raised in auth.py during login",
+    "root_cause": "Expired session token",
+    "resolution": "Refresh the session token after password reset."
+  },
+  {
+    "bug_id": "BUG-002",
+    "title": "Database connection timeout",
+    "description": "The application fails when the database takes too long to respond.",
+    "programming_language": "Java",
+    "project": "Employee Management System",
+    "component": "Database Module",
+    "severity": "Critical",
+    "priority": "High",
+    "error_log": "Connection timed out",
+    "stack_trace": "SQLException in DatabaseConnection.java",
+    "root_cause": "Database connection timeout due to connection pool exhaustion",
+    "resolution": "Configure connection pooling and increase the connection timeout."
+  },
+  {
+    "bug_id": "BUG-003",
+    "title": "Application crashes during file upload",
+    "description": "The application crashes when users upload large files.",
+    "programming_language": "Python",
+    "project": "File Management System",
+    "component": "File Upload",
+    "severity": "High",
+    "priority": "Medium",
+    "error_log": "MemoryError during file upload",
+    "stack_trace": "Error raised in upload.py",
+    "root_cause": "Large files are loaded entirely into memory",
+    "resolution": "Process uploaded files in smaller chunks."
+  }
+]

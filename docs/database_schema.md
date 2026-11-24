@@ -21,6 +21,9 @@ The main SQLite table is `bug_reports` and stores bug reports collected through 
 - `source`: manual or uploaded file
 - `created_at`: timestamp for report creation
 - `updated_at`: timestamp for modification tracking
+- `triage_analysis`: persisted JSON triage output
+- `log_analysis`: persisted JSON log-analysis output
+- `analysis_status`: `completed`, `partial`, `failed`, or `pending`
 
 ## Historical bug knowledge table concept
 

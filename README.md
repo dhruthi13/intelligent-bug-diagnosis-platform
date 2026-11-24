@@ -4,7 +4,7 @@
 
 The Intelligent Bug Diagnosis Platform is a local-first project for understanding, submitting, storing, and semantically retrieving historical software defect reports. It is designed to support future bug diagnosis workflows that combine structured bug analysis, RAG-based retrieval, and AI agent orchestration.
 
-This repository implements Milestone 1: Foundation & Bug Understanding.
+This repository implements Milestone 1: Foundation & Bug Understanding and Milestone 2: Triage and Log Analysis.
 
 ## Problem statement
 
@@ -35,6 +35,8 @@ Software engineering teams often receive many bug reports with inconsistent word
 - ChromaDB vector indexing
 - semantic search API
 - modular system architecture for future AI agents
+- automatic triage and log analysis when bugs are submitted
+- persisted structured agent results
 
 ## Technology stack
 

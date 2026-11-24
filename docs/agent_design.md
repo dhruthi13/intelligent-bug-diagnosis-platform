@@ -49,4 +49,16 @@ Responsibilities:
 
 ## Current milestone scope
 
-Milestone 1 implements the architectural foundation and retrieval layer. The modules are exposed as interfaces and service boundaries so future milestones can connect actual agent logic without reworking the platform structure.
+Milestone 2 implements the Triage Agent and Log Analysis Agent. Their deterministic, local-first logic is orchestrated whenever a bug is submitted or uploaded. The orchestrator executes agents independently and reports `completed`, `partial`, or `failed` status.
+
+### Triage Agent
+
+The triage agent combines keyword evidence, report completeness, and optional submitted component metadata. It returns severity, priority, affected component, confidence, and reasoning. Confidence is derived from matched evidence and available report fields rather than invented values.
+
+### Log Analysis Agent
+
+The log agent parses Python, Java, JavaScript/Node, and generic text formats. It extracts exception types, messages, file and method locations, line numbers, class names where supported, and probable code-path methods. Missing values remain `null` or empty lists.
+
+### Future milestone scope
+
+Root cause, duplicate detection, and remediation remain future work. Their existing service interfaces remain in the orchestrator but Milestone 2 does not require LLM or paid API dependencies.

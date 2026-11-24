@@ -19,6 +19,9 @@ class BugReport(Base):
     error_logs = Column(Text, nullable=True)
     stack_trace = Column(Text, nullable=True)
     source = Column(String(50), default="manual")
+    triage_analysis = Column(Text, nullable=True)
+    log_analysis = Column(Text, nullable=True)
+    analysis_status = Column(String(30), default="pending")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(
         DateTime(timezone=True),

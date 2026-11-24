@@ -1,4 +1,5 @@
 from datetime import datetime
+import json
 from pathlib import Path
 from typing import Optional
 
@@ -41,6 +42,14 @@ def get_db():
 
 
 def serialize_bug(bug) -> dict:
+    try:
+        triage_analysis = json.loads(bug.triage_analysis) if bug.triage_analysis else None
+    except (TypeError, json.JSONDecodeError):
+        triage_analysis = None
+    try:
+        log_analysis = json.loads(bug.log_analysis) if bug.log_analysis else None
+    except (TypeError, json.JSONDecodeError):
+        log_analysis = None
     return {
         "bug_id": bug.bug_id,
         "title": bug.title,
@@ -54,9 +63,39 @@ def serialize_bug(bug) -> dict:
         "error_logs": bug.error_logs,
         "stack_trace": bug.stack_trace,
         "source": bug.source,
+        "triage_analysis": triage_analysis,
+        "log_analysis": log_analysis,
+        "analysis_status": getattr(bug, "analysis_status", None) or "pending",
         "created_at": bug.created_at.isoformat() if bug.created_at else "",
         "updated_at": bug.updated_at.isoformat() if bug.updated_at else "",
     }
+
+
+def run_and_store_bug_analysis(db: Session, bug) -> dict:
+    report = {
+        "bug_id": bug.bug_id,
+        "title": bug.title,
+        "description": bug.description,
+        "language": bug.language,
+        "project_name": bug.project_name,
+        "component": bug.component,
+        "severity": bug.severity,
+        "priority": bug.priority,
+        "error_logs": bug.error_logs,
+        "stack_trace": bug.stack_trace,
+    }
+    result = app.state.agent_orchestrator.run(report)
+    triage = result["triage_analysis"]
+    bug.triage_analysis = json.dumps(triage, ensure_ascii=False)
+    bug.log_analysis = json.dumps(result["log_analysis"], ensure_ascii=False)
+    bug.analysis_status = result["analysis_status"]
+    bug.severity = triage["severity"]
+    bug.priority = triage["priority"]
+    if triage["affected_component"] != "General":
+        bug.component = triage["affected_component"]
+    db.commit()
+    db.refresh(bug)
+    return result
 
 
 @app.get("/health")
@@ -70,6 +109,7 @@ def submit_bug(payload: BugCreate, db: Session = Depends(get_db)):
         bug = create_bug_record(db, payload)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    run_and_store_bug_analysis(db, bug)
     return serialize_bug(bug)
 
 
@@ -120,6 +160,7 @@ async def upload_bug_file(
         source="upload",
     )
     bug = create_bug_record(db, payload)
+    run_and_store_bug_analysis(db, bug)
     return serialize_bug(bug)
 
 
@@ -199,10 +240,35 @@ def analyze_bug_report(payload: BugCreate):
     historical = app.state.rag_service.search(payload.description, limit=3)
     orchestrated = app.state.agent_orchestrator.run(payload.model_dump(), historical.get("results", []))
     return {
-        "message": "Diagnosis workflow prepared for future agent orchestration.",
+        "message": "Triage and log analysis completed.",
         "report": payload.model_dump(),
         "historical_matches": historical.get("results", []),
-        "agents": orchestrated["agents"],
+        "bug_id": orchestrated.get("bug_id"),
+        "triage_analysis": orchestrated["triage_analysis"],
+        "log_analysis": orchestrated["log_analysis"],
+        "analysis_status": orchestrated["analysis_status"],
+        "agent_failures": orchestrated["agent_failures"],
+    }
+
+
+@app.get("/api/bugs/{bug_id}/analysis")
+def get_bug_analysis(bug_id: str, db: Session = Depends(get_db)):
+    bug = get_bug_report(db, bug_id)
+    if not bug:
+        raise HTTPException(status_code=404, detail="Bug report not found.")
+    try:
+        triage = json.loads(bug.triage_analysis) if bug.triage_analysis else {}
+    except (TypeError, json.JSONDecodeError):
+        triage = {}
+    try:
+        log = json.loads(bug.log_analysis) if bug.log_analysis else {}
+    except (TypeError, json.JSONDecodeError):
+        log = {}
+    return {
+        "bug_id": bug.bug_id,
+        "triage_analysis": triage,
+        "log_analysis": log,
+        "analysis_status": getattr(bug, "analysis_status", None) or "pending",
     }
 
 
@@ -210,7 +276,7 @@ def analyze_bug_report(payload: BugCreate):
 def system_info():
     return {
         "project": "Intelligent Bug Diagnosis Platform",
-        "phase": "Milestone 1: Foundation & Bug Understanding",
+        "phase": "Milestone 2: Triage and Log Analysis",
         "database": "SQLite",
         "vector_store": "ChromaDB",
         "embedding_model": "all-MiniLM-L6-v2",

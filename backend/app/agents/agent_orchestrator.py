@@ -21,15 +21,51 @@ class AgentOrchestrator:
 
     def run(self, report: Dict[str, Any], historical_results: List[Dict[str, Any]] | None = None) -> Dict[str, Any]:
         related_bugs = historical_results or []
+        triage = None
+        log_analysis = None
+        failures = []
+
+        try:
+            triage = self.agents["triage"].analyze(report)
+        except Exception as exc:
+            failures.append({"agent": "triage", "error": str(exc)})
+            triage = {
+                "severity": "medium",
+                "priority": "medium",
+                "affected_component": "General",
+                "confidence_score": 0.0,
+                "reasoning": "Triage analysis could not be completed.",
+            }
+
+        try:
+            log_analysis = self.agents["log_analysis"].analyze(report)
+        except Exception as exc:
+            failures.append({"agent": "log_analysis", "error": str(exc)})
+            log_analysis = {
+                "exception_type": None,
+                "error_message": None,
+                "failure_point": {
+                    "file_name": None,
+                    "class_name": None,
+                    "method_name": None,
+                    "line_number": None,
+                },
+                "affected_code_path": [],
+                "confidence_score": 0.0,
+            }
+
+        status = "failed" if len(failures) == 2 else ("partial" if failures else "completed")
         results = {
-            "triage": self.agents["triage"].analyze(report),
-            "log_analysis": self.agents["log_analysis"].analyze(report),
-            "root_cause": self.agents["root_cause"].analyze(report, related_bugs=related_bugs),
-            "duplicate_detection": self.agents["duplicate_detection"].analyze(report, historical_results=related_bugs),
-            "remediation": self.agents["remediation"].analyze(report, historical_results=related_bugs),
+            "triage": triage,
+            "log_analysis": log_analysis,
         }
         return {
-            "status": "ready_for_future_orchestration",
+            "bug_id": report.get("bug_id"),
+            "triage_analysis": triage,
+            "log_analysis": log_analysis,
+            "analysis_status": status,
+            "agent_failures": failures,
+            "status": "ready_for_milestone_3" if status == "completed" else status,
             "report": report,
             "agents": results,
         }

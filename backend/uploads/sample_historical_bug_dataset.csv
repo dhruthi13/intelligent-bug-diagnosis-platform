@@ -1,0 +1,4 @@
+bug_id,title,description,programming_language,project,component,severity,priority,error_log,stack_trace,root_cause,resolution
+BUG-001,Login fails after password reset,Users cannot log in after resetting passwords,Python,Authentication Service,Login API,High,High,Invalid session token,Exception in auth.py,Expired session token,Refresh the session token
+BUG-002,Database connection timeout,Application fails when database responds slowly,Java,Employee Management System,Database Module,Critical,High,Connection timed out,SQLException in DatabaseConnection.java,Connection pool exhaustion,Configure connection pooling
+BUG-003,Application crashes during file upload,Application crashes when uploading large files,Python,File Management System,File Upload,High,Medium,MemoryError,Error in upload.py,Large files loaded into memory,Process files in chunks

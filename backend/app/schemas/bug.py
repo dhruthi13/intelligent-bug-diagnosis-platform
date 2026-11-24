@@ -30,6 +30,9 @@ class BugReportResponse(BaseModel):
     error_logs: Optional[str] = None
     stack_trace: Optional[str] = None
     source: str
+    triage_analysis: Optional[dict] = None
+    log_analysis: Optional[dict] = None
+    analysis_status: str = "pending"
     created_at: str
     updated_at: str
 

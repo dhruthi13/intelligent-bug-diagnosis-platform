@@ -1,28 +1,84 @@
-flowchart LR
-    UI[Bug Submission UI] --> API[Backend API Layer]
-    API --> VALID[Bug Report Validation]
-    VALID --> STORE[(SQLite Bug Database)]
-    API --> INTAKE[Historical Dataset Ingestion]
-    INTAKE --> CLEAN[Data Cleaning]
-    CLEAN --> CHUNK[Chunking]
-    CHUNK --> EMBED[Embedding Generation]
-    EMBED --> VECTOR[(ChromaDB Vector Store)]
-    UI --> SEARCH[Semantic Retrieval]
-    SEARCH --> VECTOR
-    VECTOR --> RAG[RAG Pipeline]
-    RAG --> AGENTS[AI Agent Layer]
-    AGENTS --> OUTPUT[Diagnosis and Recommendation Output]
-
-    subgraph Future Agents
-        Triage[Triage Agent]
-        Logs[Log Analysis Agent]
-        Root[Root Cause Agent]
-        Duplicate[Duplicate Detection Agent]
-        Remedy[Remediation Agent]
+flowchart TB
+    subgraph UI["PRESENTATION LAYER · React frontend"]
+        React["React / Vite SPA"]
+        Pages["Dashboard · Bug Submission · Bug History<br/>Knowledge Base · Semantic Search · System Information"]
+        Upload["Bug report file upload"]
+        React --> Pages
+        Pages --> Upload
     end
 
-    AGENTS --> Triage
-    AGENTS --> Logs
-    AGENTS --> Root
-    AGENTS --> Duplicate
-    AGENTS --> Remedy
+    subgraph API["APPLICATION / API LAYER · FastAPI"]
+        App["FastAPI application · CORS"]
+        Schemas["Pydantic request validation<br/>BugCreate · SearchRequest"]
+        BugRoutes["Bug routes<br/>POST /api/bugs · POST /api/bugs/upload<br/>GET /api/bugs · GET /api/bugs/{bug_id}<br/>GET /api/bugs/{bug_id}/analysis<br/>DELETE /api/bugs/{bug_id}"]
+        KBRoutes["Knowledge routes<br/>POST /api/knowledge-base/import<br/>GET /api/knowledge-base/stats<br/>POST /api/knowledge-base/search<br/>POST /api/knowledge-base/mozilla/collect<br/>GET /api/knowledge-base/mozilla/stats<br/>POST /api/knowledge-base/mozilla/search"]
+        OtherRoutes["POST /api/diagnosis/analyze<br/>GET /api/system-info · GET /health"]
+        App --> Schemas
+        App --> BugRoutes
+        App --> KBRoutes
+        App --> OtherRoutes
+    end
+
+    subgraph BugFlow["BUG ANALYSIS LAYER · submission workflow"]
+        BugService["bug_service.create_bug_record<br/>normalize report · generate BUG ID"]
+        Orchestrator["AgentOrchestrator.run<br/>independent execution · failure status"]
+        Triage["TriageAgent<br/>severity · priority · component<br/>confidence · reasoning"]
+        Logs["LogAnalysisAgent<br/>exception · message · failure point<br/>code path · confidence"]
+        Combined["Combined structured analysis<br/>completed · partial · failed"]
+        BugService --> Orchestrator
+        Orchestrator --> Triage
+        Orchestrator --> Logs
+        Triage --> Combined
+        Logs --> Combined
+    end
+
+    subgraph KnowledgeFlow["HISTORICAL KNOWLEDGE PROCESSING & SEMANTIC RETRIEVAL"]
+        Sources["CSV / JSON files<br/>or JSON records"]
+        Mozilla["MozillaBugzillaCollector<br/>public Bugzilla records + comments"]
+        Parse["Parse & normalize<br/>Pandas CSV · Python JSON<br/>skip duplicate IDs"]
+        Doc["One combined document per record<br/>summary · description · logs<br/>comments · resolution<br/>No separate chunking stage"]
+        Embeddings["SentenceTransformer<br/>all-MiniLM-L6-v2<br/>encode documents"]
+        Query["User search query<br/>POST /api/knowledge-base/search"]
+        QueryEmbedding["Embed query<br/>model.encode([query])"]
+        VectorSearch["ChromaDB similarity query<br/>top-k · cosine distance<br/>score = 1 - distance"]
+        Results["Historical matches<br/>metadata · description · resolution<br/>similarity score"]
+        Sources --> Parse
+        Mozilla --> Parse
+        Parse --> Doc --> Embeddings
+        Query --> QueryEmbedding --> VectorSearch --> Results
+    end
+
+    subgraph Stores["DATA STORAGE LAYER"]
+        SQLite[("SQLite · SQLAlchemy<br/>bug_reports<br/>report fields · triage_analysis JSON<br/>log_analysis JSON · analysis_status")]
+        Chroma[("ChromaDB PersistentClient<br/>backend/vector_store<br/>historical_bug_reports<br/>mozilla_bug_reports<br/>IDs · documents · embeddings · metadata")]
+    end
+
+    React -->|"HTTP JSON / multipart"| App
+    App -->|"JSON API responses"| React
+    BugRoutes -->|"validated report"| BugService
+    BugService -->|"create report"| SQLite
+    Combined -->|"persist analysis JSON / status"| SQLite
+    KBRoutes -->|"import / collect"| Sources
+    KBRoutes -->|"Mozilla collection call"| Mozilla
+    Embeddings -->|"index vectors + metadata"| Chroma
+    Chroma -->|"nearest matches"| VectorSearch
+    Results -->|"API response"| KBRoutes
+    KBRoutes -->|"search results"| React
+
+    Diagnosis["/api/diagnosis/analyze"]
+    PreviewSearch["HistoricalBugRAG.search(description)"]
+    PreviewMatches["historical_matches returned separately;<br/>active agents do not consume the matches"]
+    OtherRoutes --> Diagnosis
+    Diagnosis --> PreviewSearch --> PreviewMatches --> Diagnosis
+    Diagnosis --> Orchestrator
+
+    classDef interface fill:#eff4ff,stroke:#8da9dc,color:#203a61
+    classDef api fill:#f4f1ff,stroke:#b0a3de,color:#3d3565
+    classDef analysis fill:#fff6e8,stroke:#dbb76e,color:#654c20
+    classDef retrieval fill:#eaf7f4,stroke:#73b6a8,color:#245b52
+    classDef storage fill:#edf5ff,stroke:#7397c8,color:#254469
+    class React,Pages,Upload interface
+    class App,Schemas,BugRoutes,KBRoutes,OtherRoutes api
+    class BugService,Orchestrator,Triage,Logs,Combined analysis
+    class Sources,Mozilla,Parse,Doc,Embeddings,Query,QueryEmbedding,VectorSearch,Results retrieval
+    class SQLite,Chroma storage

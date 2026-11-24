@@ -1,135 +1,306 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="1030" viewBox="0 0 1400 1030">
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1360" viewBox="0 0 1800 1360" role="img" aria-labelledby="title description">
+  <title id="title">Intelligent Bug Diagnosis Platform — Implemented System Architecture</title>
+  <desc id="description">Verified React and FastAPI architecture showing bug submission with triage and log analysis persisted to SQLite, plus separate historical dataset ingestion and semantic retrieval using Sentence Transformers and ChromaDB.</desc>
   <defs>
-    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#2d3748" />
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#3868b6"/>
     </marker>
-    <marker id="planned-arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10 z" fill="#a66b00" />
+    <marker id="arrow-teal" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#25877f"/>
+    </marker>
+    <marker id="arrow-gray" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0 0 10 5 0 10Z" fill="#75849a"/>
+    </marker>
+    <marker id="arrow-gray-start" markerWidth="10" markerHeight="10" refX="2" refY="5" orient="auto">
+      <path d="M10 0 0 5 10 10Z" fill="#75849a"/>
     </marker>
     <style>
-      .title { font: 700 30px Arial, sans-serif; fill: #102a43; }
-      .section-title { font: 700 20px Arial, sans-serif; fill: #173b63; }
-      .planned-title { font: 700 20px Arial, sans-serif; fill: #8a4b08; }
-      .label { font: 600 16px Arial, sans-serif; fill: #243b53; }
-      .label-small { font: 600 14px Arial, sans-serif; fill: #243b53; }
-      .small { font: 500 13px Arial, sans-serif; fill: #486581; }
-      .note { font: 600 13px Arial, sans-serif; fill: #8a4b08; }
-      .implemented-panel { fill: #f8fbff; stroke: #b8c9da; stroke-width: 1.5; rx: 18; }
-      .planned-panel { fill: #fffaf1; stroke: #e6a23c; stroke-width: 2; stroke-dasharray: 9 6; rx: 18; }
-      .box { fill: #edf6ff; stroke: #4a90e2; stroke-width: 2; rx: 12; }
-      .store { fill: #eefbf3; stroke: #3dbb6a; stroke-width: 2; rx: 12; }
-      .agent { fill: #fff5e6; stroke: #f59e0b; stroke-width: 2; rx: 12; }
-      .arrow { stroke: #2d3748; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
-      .planned-arrow { stroke: #a66b00; stroke-width: 2.5; fill: none; stroke-dasharray: 7 5; marker-end: url(#planned-arrow); }
-      .planned-link { stroke: #a66b00; stroke-width: 2.2; fill: none; stroke-dasharray: 7 5; }
+      .title { font: 700 29px "Segoe UI", Arial, sans-serif; fill: #17243a; letter-spacing: -.5px; }
+      .subtitle { font: 400 14px "Segoe UI", Arial, sans-serif; fill: #69798f; }
+      .layer-title { font: 700 15px "Segoe UI", Arial, sans-serif; fill: #263a55; letter-spacing: .45px; }
+      .layer-index { font: 700 10px "Segoe UI", Arial, sans-serif; fill: #fff; }
+      .card-title { font: 650 14px "Segoe UI", Arial, sans-serif; fill: #263a55; }
+      .card-label { font: 600 12px "Segoe UI", Arial, sans-serif; fill: #314760; }
+      .body { font: 400 11px "Segoe UI", Arial, sans-serif; fill: #5f7086; }
+      .body-strong { font: 600 11px "Segoe UI", Arial, sans-serif; fill: #40556f; }
+      .tiny { font: 400 10px "Segoe UI", Arial, sans-serif; fill: #718198; }
+      .route { font: 600 10px "Cascadia Code", Consolas, monospace; fill: #335b98; }
+      .route-small { font: 500 9px "Cascadia Code", Consolas, monospace; fill: #49688f; }
+      .band { fill: #fff; stroke: #dfe6ef; stroke-width: 1.2; rx: 17; }
+      .card { fill: #f9fbfe; stroke: #dce5f0; stroke-width: 1.2; rx: 11; }
+      .card-blue { fill: #f2f6ff; stroke: #c9d8f1; stroke-width: 1.2; rx: 11; }
+      .card-teal { fill: #eff9f7; stroke: #c3e3dc; stroke-width: 1.2; rx: 11; }
+      .card-violet { fill: #f5f3ff; stroke: #dbd5f4; stroke-width: 1.2; rx: 11; }
+      .card-warm { fill: #fff8eb; stroke: #efddbb; stroke-width: 1.2; rx: 11; }
+      .subcard { fill: #fff; stroke: #e4eaf2; stroke-width: 1; rx: 8; }
+      .flow { fill: none; stroke: #3868b6; stroke-width: 2; marker-end: url(#arrow-blue); }
+      .flow-teal { fill: none; stroke: #25877f; stroke-width: 2; marker-end: url(#arrow-teal); }
+      .flow-gray { fill: none; stroke: #75849a; stroke-width: 1.7; marker-end: url(#arrow-gray); }
+      .flow-return { fill: none; stroke: #75849a; stroke-width: 1.7; marker-start: url(#arrow-gray-start); marker-end: url(#arrow-gray); }
+      .flow-dashed { fill: none; stroke: #8392a6; stroke-width: 1.5; stroke-dasharray: 6 5; marker-end: url(#arrow-gray); }
+      .divider { stroke: #e5ebf2; stroke-width: 1; }
+      .workflow-label { font: 700 9px "Segoe UI", Arial, sans-serif; letter-spacing: .85px; }
     </style>
   </defs>
 
-  <text x="700" y="46" text-anchor="middle" class="title">Intelligent Bug Diagnosis Platform</text>
+  <rect width="1800" height="1360" fill="#f3f6fa"/>
+  <text x="54" y="52" class="title">Intelligent Bug Diagnosis Platform</text>
+  <text x="55" y="78" class="subtitle">Verified implemented architecture · React · FastAPI · SQLite · Sentence Transformers · ChromaDB</text>
+  <g transform="translate(1342 48)">
+    <path d="M0 0h35" class="flow"/>
+    <text x="44" y="4" class="tiny">request / data flow</text>
+    <path d="M174 0h35" class="flow-dashed"/>
+    <text x="218" y="4" class="tiny">independent / returned result</text>
+  </g>
 
-  <rect x="40" y="80" width="1320" height="510" class="implemented-panel" />
-  <text x="70" y="119" class="section-title">Implemented — Milestone 1</text>
+  <!-- Presentation -->
+  <rect x="40" y="105" width="1720" height="170" class="band"/>
+  <circle cx="69" cy="135" r="13" fill="#3269c8"/>
+  <text x="69" y="139" text-anchor="middle" class="layer-index">01</text>
+  <text x="91" y="140" class="layer-title">PRESENTATION LAYER</text>
+  <text x="1718" y="139" text-anchor="end" class="tiny">React single-page application · frontend/src/App.jsx</text>
+  <rect x="62" y="157" width="1676" height="97" class="card-blue"/>
+  <rect x="78" y="173" width="171" height="65" rx="9" fill="#244f98"/>
+  <text x="163" y="199" text-anchor="middle" class="card-title" fill="#fff" style="fill:#fff">React UI</text>
+  <text x="163" y="219" text-anchor="middle" class="tiny" fill="#dbe7fb" style="fill:#dbe7fb">Vite · REST client</text>
+  <g>
+    <rect x="269" y="173" width="219" height="65" class="subcard"/>
+    <text x="378" y="200" text-anchor="middle" class="card-label">Dashboard</text>
+    <text x="378" y="219" text-anchor="middle" class="tiny">counts · recent · severity</text>
+    <rect x="501" y="173" width="219" height="65" class="subcard"/>
+    <text x="610" y="200" text-anchor="middle" class="card-label">Bug Submission</text>
+    <text x="610" y="219" text-anchor="middle" class="tiny">form · file upload</text>
+    <rect x="733" y="173" width="219" height="65" class="subcard"/>
+    <text x="842" y="200" text-anchor="middle" class="card-label">Bug History</text>
+    <text x="842" y="219" text-anchor="middle" class="tiny">reports · agent analysis</text>
+    <rect x="965" y="173" width="219" height="65" class="subcard"/>
+    <text x="1074" y="200" text-anchor="middle" class="card-label">Knowledge Base</text>
+    <text x="1074" y="219" text-anchor="middle" class="tiny">CSV / JSON import · stats</text>
+    <rect x="1197" y="173" width="219" height="65" class="subcard"/>
+    <text x="1306" y="200" text-anchor="middle" class="card-label">Semantic Search</text>
+    <text x="1306" y="219" text-anchor="middle" class="tiny">similar historical reports</text>
+    <rect x="1429" y="173" width="289" height="65" class="subcard"/>
+    <text x="1573" y="200" text-anchor="middle" class="card-label">System Information</text>
+    <text x="1573" y="219" text-anchor="middle" class="tiny">backend-provided system metadata</text>
+  </g>
 
-  <rect x="70" y="150" width="245" height="90" class="box" />
-  <text x="192.5" y="185" text-anchor="middle" class="label">React Bug Submission UI</text>
-  <text x="192.5" y="210" text-anchor="middle" class="small">Form, upload, dashboard</text>
+  <!-- Request and response between presentation and API -->
+  <path d="M695 275v36" class="flow"/>
+  <text x="706" y="297" class="tiny">HTTP JSON / multipart</text>
+  <path d="M1087 311v-36" class="flow-gray"/>
+  <text x="1098" y="297" class="tiny">JSON responses</text>
 
-  <rect x="360" y="150" width="245" height="90" class="box" />
-  <text x="482.5" y="185" text-anchor="middle" class="label">FastAPI Backend API</text>
-  <text x="482.5" y="210" text-anchor="middle" class="small">Submission and search routes</text>
+  <!-- Application / API -->
+  <rect x="40" y="315" width="1720" height="255" class="band"/>
+  <circle cx="69" cy="345" r="13" fill="#3269c8"/>
+  <text x="69" y="349" text-anchor="middle" class="layer-index">02</text>
+  <text x="91" y="350" class="layer-title">APPLICATION / API LAYER</text>
+  <text x="1718" y="349" text-anchor="end" class="tiny">FastAPI · Pydantic · services · app/main.py</text>
 
-  <rect x="650" y="150" width="245" height="90" class="box" />
-  <text x="772.5" y="185" text-anchor="middle" class="label">Bug Validation &amp; Workflow</text>
-  <text x="772.5" y="210" text-anchor="middle" class="small">Fields, logs, report handling</text>
+  <rect x="62" y="368" width="246" height="176" class="card-violet"/>
+  <text x="80" y="395" class="card-title">Request validation</text>
+  <text x="80" y="419" class="body-strong">Pydantic schemas</text>
+  <text x="80" y="440" class="route-small">BugCreate</text>
+  <text x="80" y="457" class="route-small">SearchRequest</text>
+  <text x="80" y="474" class="route-small">ImportResponse</text>
+  <text x="80" y="507" class="tiny">Required fields · lengths · enums</text>
 
-  <rect x="940" y="150" width="300" height="90" class="store" />
-  <text x="1090" y="185" text-anchor="middle" class="label">SQLite Bug Database</text>
-  <text x="1090" y="210" text-anchor="middle" class="small">Stored bug reports</text>
+  <rect x="326" y="368" width="483" height="176" class="card-blue"/>
+  <text x="345" y="395" class="card-title">Bug report REST routes</text>
+  <text x="345" y="420" class="route">POST /api/bugs</text>
+  <text x="345" y="438" class="route">POST /api/bugs/upload</text>
+  <text x="345" y="456" class="route">GET /api/bugs · GET /api/bugs/{bug_id}</text>
+  <text x="345" y="474" class="route-small">GET /api/bugs/{bug_id}/analysis · DELETE /api/bugs/{bug_id}</text>
+  <line x1="345" y1="490" x2="788" y2="490" class="divider"/>
+  <text x="345" y="512" class="body">Bug service + automatic agent processing</text>
+  <text x="345" y="529" class="tiny">File upload validates extension/size and decodes text.</text>
 
-  <path d="M315 195 H360" class="arrow" />
-  <path d="M605 195 H650" class="arrow" />
-  <path d="M895 195 H940" class="arrow" />
+  <rect x="827" y="368" width="479" height="176" class="card-teal"/>
+  <text x="846" y="395" class="card-title">Historical knowledge REST routes</text>
+  <text x="846" y="420" class="route">POST /api/knowledge-base/import</text>
+  <text x="846" y="438" class="route">GET /api/knowledge-base/stats</text>
+  <text x="846" y="456" class="route">POST /api/knowledge-base/search</text>
+  <text x="846" y="477" class="route-small">POST /api/knowledge-base/mozilla/collect</text>
+  <text x="846" y="494" class="route-small">GET /api/knowledge-base/mozilla/stats</text>
+  <text x="846" y="511" class="route-small">POST /api/knowledge-base/mozilla/search</text>
+  <text x="846" y="526" class="tiny">CSV / JSON uploads or JSON records</text>
 
-  <rect x="70" y="330" width="220" height="100" class="box" />
-  <text x="180" y="370" text-anchor="middle" class="label">Historical Dataset</text>
-  <text x="180" y="397" text-anchor="middle" class="small">CSV / JSON import</text>
+  <rect x="1324" y="368" width="414" height="176" class="card"/>
+  <text x="1343" y="395" class="card-title">Other implemented routes</text>
+  <text x="1343" y="420" class="route-small">POST /api/diagnosis/analyze</text>
+  <text x="1343" y="438" class="route-small">GET /api/system-info · GET /health</text>
+  <line x1="1343" y1="453" x2="1718" y2="453" class="divider"/>
+  <text x="1343" y="474" class="body-strong">Diagnosis preview behavior</text>
+  <text x="1343" y="492" class="tiny">Returns historical matches alongside agent output;</text>
+  <text x="1343" y="508" class="tiny">the current agents do not consume those matches.</text>
+  <text x="1343" y="530" class="tiny">No LLM diagnosis or fix recommendation is produced.</text>
 
-  <rect x="325" y="330" width="220" height="100" class="box" />
-  <text x="435" y="363" text-anchor="middle" class="label-small">Data Cleaning &amp;</text>
-  <text x="435" y="382" text-anchor="middle" class="label-small">Normalization</text>
-  <text x="435" y="407" text-anchor="middle" class="small">Normalize and deduplicate</text>
+  <!-- Workflow titles and boundaries -->
+  <rect x="40" y="603" width="825" height="402" class="band"/>
+  <circle cx="69" cy="633" r="13" fill="#3269c8"/>
+  <text x="69" y="637" text-anchor="middle" class="layer-index">03</text>
+  <text x="91" y="638" class="layer-title">BUG ANALYSIS LAYER · AUTOMATIC SUBMISSION WORKFLOW</text>
+  <text x="840" y="637" text-anchor="end" class="workflow-label" fill="#3c65a5">BLUE FLOW</text>
 
-  <rect x="580" y="330" width="220" height="100" class="box" />
-  <text x="690" y="370" text-anchor="middle" class="label">Text Chunking</text>
-  <text x="690" y="397" text-anchor="middle" class="small">Description, logs, resolution</text>
+  <rect x="888" y="603" width="872" height="402" class="band"/>
+  <circle cx="917" cy="633" r="13" fill="#25877f"/>
+  <text x="917" y="637" text-anchor="middle" class="layer-index">04</text>
+  <text x="939" y="638" class="layer-title">HISTORICAL KNOWLEDGE PROCESSING &amp; RETRIEVAL</text>
+  <text x="1735" y="637" text-anchor="end" class="workflow-label" fill="#25877f">TEAL FLOW</text>
 
-  <rect x="835" y="330" width="220" height="100" class="box" />
-  <text x="945" y="367" text-anchor="middle" class="label-small">Embedding Generation</text>
-  <text x="945" y="391" text-anchor="middle" class="small">Sentence Transformers</text>
-  <text x="945" y="411" text-anchor="middle" class="small">all-MiniLM-L6-v2</text>
+  <!-- Bug submission workflow -->
+  <rect x="61" y="662" width="222" height="111" class="card-blue"/>
+  <text x="79" y="690" class="card-title">Bug Service</text>
+  <text x="79" y="712" class="body">create_bug_record()</text>
+  <text x="79" y="730" class="body">generate ID · normalize fields</text>
+  <text x="79" y="750" class="tiny">SQLAlchemy create / read / delete</text>
 
-  <rect x="1090" y="330" width="220" height="100" class="store" />
-  <text x="1200" y="370" text-anchor="middle" class="label">ChromaDB Vector Store</text>
-  <text x="1200" y="397" text-anchor="middle" class="small">Persistent semantic index</text>
+  <rect x="319" y="662" width="518" height="111" class="card-violet"/>
+  <text x="339" y="690" class="card-title">AgentOrchestrator.run(report)</text>
+  <text x="339" y="713" class="body">Runs TriageAgent and LogAnalysisAgent independently</text>
+  <text x="339" y="733" class="body">Collects structured output and per-agent failure status</text>
+  <rect x="339" y="744" width="111" height="19" rx="9" fill="#e5f4eb"/>
+  <text x="394" y="757" text-anchor="middle" class="tiny" fill="#287252" style="fill:#287252">completed</text>
+  <rect x="459" y="744" width="83" height="19" rx="9" fill="#fff2d6"/>
+  <text x="500" y="757" text-anchor="middle" class="tiny" fill="#8a681d" style="fill:#8a681d">partial</text>
+  <rect x="551" y="744" width="78" height="19" rx="9" fill="#ffeded"/>
+  <text x="590" y="757" text-anchor="middle" class="tiny" fill="#a3454c" style="fill:#a3454c">failed</text>
 
-  <path d="M290 380 H325" class="arrow" />
-  <path d="M545 380 H580" class="arrow" />
-  <path d="M800 380 H835" class="arrow" />
-  <path d="M1055 380 H1090" class="arrow" />
+  <path d="M283 718h36" class="flow"/>
+  <text x="300" y="704" text-anchor="middle" class="tiny">report</text>
+  <path d="M567 544v106H172v12" class="flow"/>
+  <text x="397" y="647" text-anchor="middle" class="tiny">POST /api/bugs · POST /api/bugs/upload</text>
 
-  <rect x="620" y="470" width="320" height="90" class="box" />
-  <text x="780" y="505" text-anchor="middle" class="label">RAG + Semantic Retrieval</text>
-  <text x="780" y="530" text-anchor="middle" class="small">Similarity scoring and evidence retrieval</text>
+  <rect x="61" y="803" width="360" height="145" class="card-warm"/>
+  <text x="80" y="831" class="card-title">TriageAgent</text>
+  <text x="80" y="853" class="body">Rule-based report assessment</text>
+  <text x="80" y="875" class="body">Severity · priority · affected component</text>
+  <text x="80" y="895" class="body">Confidence score · reasoning</text>
+  <text x="80" y="927" class="tiny">Uses report title, description, metadata and logs.</text>
 
-  <path d="M1200 430 V515 H940" class="arrow" />
+  <rect x="445" y="803" width="392" height="145" class="card-warm"/>
+  <text x="464" y="831" class="card-title">LogAnalysisAgent</text>
+  <text x="464" y="853" class="body">Parses supplied error logs and stack traces</text>
+  <text x="464" y="875" class="body">Exception / message · file / class / method / line</text>
+  <text x="464" y="895" class="body">Affected code path · confidence score</text>
+  <text x="464" y="927" class="tiny">Unavailable fields remain null or empty.</text>
 
-  <rect x="40" y="610" width="1320" height="400" class="planned-panel" />
-  <text x="70" y="645" class="planned-title">Planned Agent Layer – Future Milestones</text>
-  <text x="1330" y="645" text-anchor="end" class="note">Future work — not implemented in Milestone 1</text>
+  <path d="M578 773v13H241v17" class="flow-gray"/>
+  <path d="M578 773v13h63v17" class="flow-gray"/>
+  <text x="431" y="798" text-anchor="middle" class="tiny">report context</text>
+  <path d="M241 948v8h109v9" class="flow-gray"/>
+  <path d="M641 948v8h-61v9" class="flow-gray"/>
 
-  <rect x="580" y="680" width="240" height="70" class="agent" />
-  <text x="700" y="710" text-anchor="middle" class="label">Agent Orchestrator</text>
-  <text x="700" y="733" text-anchor="middle" class="small">Coordinates the planned agents</text>
+  <rect x="61" y="965" width="776" height="25" rx="7" fill="#f1f5fb"/>
+  <text x="449" y="982" text-anchor="middle" class="body-strong">Combined analysis → serialized to the bug record → returned by bug APIs</text>
 
-  <path d="M780 560 V660 H700 V680" class="planned-arrow" />
-  <path d="M700 750 V780" class="planned-link" />
-  <path d="M170 780 H1230" class="planned-link" />
+  <!-- Historical ingestion workflow -->
+  <rect x="909" y="662" width="185" height="128" class="card-teal"/>
+  <text x="926" y="688" class="card-title">Data sources</text>
+  <text x="926" y="711" class="body">CSV / JSON import</text>
+  <text x="926" y="731" class="body">Mozilla Bugzilla REST</text>
+  <text x="926" y="753" class="tiny">Collector saves raw and</text>
+  <text x="926" y="768" class="tiny">normalized JSON snapshots.</text>
 
-  <rect x="60" y="800" width="220" height="80" class="agent" />
-  <text x="170" y="833" text-anchor="middle" class="label">Triage Agent</text>
-  <text x="170" y="856" text-anchor="middle" class="small">Severity and priority</text>
+  <rect x="1110" y="662" width="191" height="128" class="card-teal"/>
+  <text x="1127" y="688" class="card-title">Parse &amp; normalize</text>
+  <text x="1127" y="711" class="body">Pandas reads CSV</text>
+  <text x="1127" y="731" class="body">Python json reads JSON</text>
+  <text x="1127" y="753" class="tiny">Normalize keys / values;</text>
+  <text x="1127" y="768" class="tiny">skip duplicate bug IDs.</text>
 
-  <rect x="325" y="800" width="220" height="80" class="agent" />
-  <text x="435" y="833" text-anchor="middle" class="label">Log Analysis Agent</text>
-  <text x="435" y="856" text-anchor="middle" class="small">Logs and stack traces</text>
+  <rect x="1317" y="662" width="192" height="128" class="card-teal"/>
+  <text x="1334" y="688" class="card-title">Document assembly</text>
+  <text x="1334" y="711" class="body">One document per record:</text>
+  <text x="1334" y="731" class="tiny">summary · description · logs</text>
+  <text x="1334" y="748" class="tiny">comments · resolution</text>
+  <text x="1334" y="773" class="body-strong">No separate chunking stage</text>
 
-  <rect x="590" y="800" width="220" height="80" class="agent" />
-  <text x="700" y="833" text-anchor="middle" class="label">Root Cause Agent</text>
-  <text x="700" y="856" text-anchor="middle" class="small">Evidence-based cause</text>
+  <rect x="1525" y="662" width="211" height="128" class="card-teal"/>
+  <text x="1542" y="688" class="card-title">Embedding generation</text>
+  <text x="1542" y="711" class="body">Sentence Transformers</text>
+  <text x="1542" y="733" class="route-small">all-MiniLM-L6-v2</text>
+  <text x="1542" y="755" class="tiny">Batch encode documents;</text>
+  <text x="1542" y="770" class="tiny">attach metadata and IDs.</text>
 
-  <rect x="855" y="800" width="220" height="80" class="agent" />
-  <text x="965" y="833" text-anchor="middle" class="label-small">Duplicate Detection Agent</text>
-  <text x="965" y="856" text-anchor="middle" class="small">Similar historical bugs</text>
+  <path d="M1040 544v106h-39v12" class="flow-teal"/>
+  <text x="1052" y="648" class="tiny">import / collect</text>
+  <path d="M1094 725h16" class="flow-teal"/>
+  <path d="M1301 725h16" class="flow-teal"/>
+  <path d="M1509 725h16" class="flow-teal"/>
 
-  <rect x="1120" y="800" width="220" height="80" class="agent" />
-  <text x="1230" y="833" text-anchor="middle" class="label">Remediation Agent</text>
-  <text x="1230" y="856" text-anchor="middle" class="small">Fix recommendations</text>
+  <!-- Semantic search workflow -->
+  <line x1="909" y1="811" x2="1738" y2="811" class="divider"/>
+  <text x="909" y="834" class="workflow-label" fill="#25877f">SEMANTIC RETRIEVAL · USER QUERY AND RESULTS VIA FASTAPI</text>
+  <rect x="909" y="849" width="184" height="113" class="card"/>
+  <text x="926" y="875" class="card-title">Search request</text>
+  <text x="926" y="898" class="route-small">POST /api/knowledge-base/search</text>
+  <text x="926" y="920" class="body">query · limit (1–10)</text>
+  <text x="926" y="943" class="tiny">Pydantic SearchRequest</text>
 
-  <path d="M170 780 V800" class="planned-arrow" />
-  <path d="M435 780 V800" class="planned-arrow" />
-  <path d="M700 780 V800" class="planned-arrow" />
-  <path d="M965 780 V800" class="planned-arrow" />
-  <path d="M1230 780 V800" class="planned-arrow" />
+  <rect x="1110" y="849" width="184" height="113" class="card-teal"/>
+  <text x="1127" y="875" class="card-title">Query embedding</text>
+  <text x="1127" y="898" class="body">Same local model</text>
+  <text x="1127" y="920" class="route-small">model.encode([query])</text>
+  <text x="1127" y="943" class="tiny">Explicit query vector</text>
 
-  <path d="M170 880 V905" class="planned-link" />
-  <path d="M435 880 V905" class="planned-link" />
-  <path d="M700 880 V905" class="planned-link" />
-  <path d="M965 880 V905" class="planned-link" />
-  <path d="M1230 880 V905" class="planned-link" />
-  <path d="M170 905 H1230" class="planned-link" />
+  <rect x="1311" y="849" width="184" height="113" class="card-teal"/>
+  <text x="1328" y="875" class="card-title">Vector similarity</text>
+  <text x="1328" y="898" class="body">Chroma collection.query</text>
+  <text x="1328" y="920" class="body">top-k · cosine distance</text>
+  <text x="1328" y="943" class="tiny">score = 1 − distance</text>
 
-  <rect x="520" y="940" width="360" height="60" class="agent" />
-  <text x="700" y="965" text-anchor="middle" class="label">Diagnosis &amp; Recommendation Output</text>
-  <text x="700" y="987" text-anchor="middle" class="small">Evidence-based diagnosis and next steps</text>
-  <path d="M700 905 V940" class="planned-arrow" />
+  <rect x="1512" y="849" width="224" height="113" class="card-blue"/>
+  <text x="1529" y="875" class="card-title">API result payload</text>
+  <text x="1529" y="898" class="body">Bug ID · title · description</text>
+  <text x="1529" y="920" class="body">resolution · similarity score</text>
+  <text x="1529" y="943" class="tiny">Returned to React Search UI</text>
+
+  <path d="M1093 904h17" class="flow-teal"/>
+  <path d="M1294 904h17" class="flow-teal"/>
+  <path d="M1495 904h17" class="flow-teal"/>
+  <path d="M1195 544v35H898v266h11" class="flow-teal"/>
+
+  <!-- Storage -->
+  <rect x="40" y="1032" width="1720" height="235" class="band"/>
+  <circle cx="69" cy="1062" r="13" fill="#25877f"/>
+  <text x="69" y="1066" text-anchor="middle" class="layer-index">05</text>
+  <text x="91" y="1067" class="layer-title">DATA STORAGE LAYER</text>
+  <text x="1718" y="1066" text-anchor="end" class="tiny">Local persistent storage</text>
+
+  <rect x="61" y="1090" width="776" height="150" class="card-blue"/>
+  <text x="82" y="1119" class="card-title">SQLite · SQLAlchemy ORM</text>
+  <text x="82" y="1143" class="body-strong">bug_reports table</text>
+  <text x="82" y="1164" class="body">bug_id · title · description · language · project_name · component</text>
+  <text x="82" y="1184" class="body">severity · priority · status · error_logs · stack_trace · source · timestamps</text>
+  <rect x="82" y="1200" width="247" height="25" rx="6" fill="#e7efff"/>
+  <text x="94" y="1217" class="route-small">triage_analysis (JSON text)</text>
+  <rect x="342" y="1200" width="222" height="25" rx="6" fill="#e7efff"/>
+  <text x="354" y="1217" class="route-small">log_analysis (JSON text)</text>
+  <rect x="577" y="1200" width="236" height="25" rx="6" fill="#e7efff"/>
+  <text x="589" y="1217" class="route-small">analysis_status</text>
+
+  <rect x="861" y="1090" width="875" height="150" class="card-teal"/>
+  <text x="883" y="1119" class="card-title">ChromaDB · PersistentClient · backend/vector_store</text>
+  <text x="883" y="1143" class="body-strong">Collections: historical_bug_reports · mozilla_bug_reports</text>
+  <text x="883" y="1164" class="body">Stored record ID · combined document · explicit embedding · bug metadata</text>
+  <text x="883" y="1185" class="body">Default collection uses cosine distance for semantic similarity search.</text>
+  <text x="883" y="1218" class="tiny">SQLite holds submitted reports and analysis; ChromaDB holds historical knowledge vectors.</text>
+
+  <!-- Connections to persistence -->
+  <path d="M61 750H49v328h44v12" class="flow"/>
+  <text x="52" y="1009" class="tiny" transform="rotate(-90 52 1009)">create report</text>
+  <path d="M449 990v48" class="flow"/>
+  <text x="461" y="1020" class="tiny">save agent JSON / status</text>
+  <path d="M1630 790v10h115v222h-45v68" class="flow-teal"/>
+  <text x="1730" y="1030" class="tiny" transform="rotate(-90 1730 1030)">index embeddings</text>
+  <path d="M1403 1090V962" class="flow-teal"/>
+  <text x="1415" y="1020" class="tiny">query vectors / matches</text>
+
+  <!-- Return path from REST services to the React client -->
+  <path d="M1736 904h36V292H1087v19" class="flow-dashed"/>
+  <text x="1759" y="635" transform="rotate(-90 1759 635)" text-anchor="middle" class="tiny">search results to FastAPI route</text>
+
+  <text x="50" y="1312" class="tiny">Verified from backend/app/main.py, services/bug_service.py, services/rag_service.py, services/bugzilla_collector.py, agents/agent_orchestrator.py, agents/triage_agent.py, agents/log_analysis_agent.py, models/bug.py, schemas/bug.py and frontend/src/App.jsx.</text>
+  <text x="50" y="1331" class="tiny">No retrieval-to-agent evidence edge, separate text chunking, or LLM-generated diagnosis is implemented in these workflows.</text>
 </svg>

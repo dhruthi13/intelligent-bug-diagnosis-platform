@@ -1301,6 +1301,125 @@
 .analysis-status.status-completed { color: #287252; background: #e5f5ec; }
 .analysis-status.status-partial { color: #90691c; background: #fff4d8; }
 .analysis-status.status-failed { color: #a3454c; background: #ffeded; }
+.analysis-status.status-insufficient_evidence { color: #7c5a22; background: #fff1ca; }
+
+.analysis-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+
+.metric-chip,
+.evidence-badge {
+  padding: 3px 7px;
+  color: #52657e;
+  font-size: 8px;
+  font-weight: 650;
+  background: #edf2f8;
+  border-radius: 99px;
+}
+
+.milestone-three-columns {
+  border-top: 1px solid #e8edf5;
+  margin-top: 13px;
+}
+
+.finding-list,
+.recommendation-list {
+  display: grid;
+  gap: 8px;
+}
+
+.finding-item,
+.recommendation-item {
+  padding: 9px;
+  background: #fff;
+  border: 1px solid #edf0f5;
+  border-radius: 8px;
+}
+
+.finding-item strong,
+.recommendation-item strong {
+  color: #40536c;
+  font-size: 9px;
+}
+
+.finding-item p,
+.recommendation-item p {
+  margin: 5px 0;
+  color: #697991;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.finding-item small,
+.recommendation-item small {
+  color: #8795a7;
+  font-size: 8px;
+}
+
+.finding-heading,
+.recommendation-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.finding-heading span {
+  color: #3269db;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.reference-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.reference-row span,
+.validation-list b {
+  color: #8795a7;
+  font-size: 8px;
+}
+
+.reference-row code {
+  padding: 2px 5px;
+  color: #52657e;
+  background: #edf2f8;
+  border-radius: 5px;
+  font-size: 8px;
+}
+
+.remediation-section {
+  padding-top: 13px;
+  margin-top: 13px;
+  border-top: 1px solid #e8edf5;
+}
+
+.validation-list ul {
+  margin: 4px 0 6px 16px;
+  padding: 0;
+  color: #697991;
+  font-size: 9px;
+}
+
+.failure-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px;
+  margin-top: 9px;
+  color: #9a4b52;
+  background: #fff1f1;
+  border-radius: 7px;
+  font-size: 9px;
+}
 
 .analysis-columns {
   display: grid;

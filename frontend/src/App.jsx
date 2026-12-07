@@ -17,8 +17,10 @@ const defaultForm = {
 
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: 'grid' },
-  { id: 'submit', label: 'Submit Bug', icon: 'plus' },
+  { id: 'submit', label: 'Paste Bug Report', icon: 'plus' },
   { id: 'history', label: 'Bug History', icon: 'inbox' },
+  { id: 'codefix', label: 'Code Fix & Diff', icon: 'file' },
+  { id: 'council', label: 'LLM Council Arena', icon: 'sparkles' },
   { id: 'knowledge', label: 'Knowledge Base', icon: 'database' },
   { id: 'search', label: 'Semantic Search', icon: 'search' },
   { id: 'system', label: 'System Information', icon: 'settings' },
@@ -26,8 +28,10 @@ const navItems = [
 
 const pageTitles = {
   dashboard: 'Overview',
-  submit: 'New bug report',
+  submit: 'Paste Bug Report',
   history: 'Bug history',
+  codefix: 'Code Fix & Diff (Before/After)',
+  council: 'Multi-LLM Council & Evaluation Arena',
   knowledge: 'Knowledge base',
   search: 'Semantic search',
   system: 'System information',
@@ -95,6 +99,37 @@ function App() {
   const [historyFilter, setHistoryFilter] = useState({ text: '', severity: '', status: '' })
   const [uploadedDataset, setUploadedDataset] = useState(null)
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  const [codeFixTab, setCodeFixTab] = useState('preset')
+  const [presets, setPresets] = useState([])
+  const [selectedPreset, setSelectedPreset] = useState('')
+  const [codeFixForm, setCodeFixForm] = useState({
+    title: '',
+    language: 'Python',
+    description: '',
+    original_code: '',
+    error_message: '',
+    stack_trace: '',
+    affected_file: '',
+    line_number: '',
+    expected_behavior: '',
+  })
+  const [codeFixResult, setCodeFixResult] = useState(null)
+  const [codeView, setCodeView] = useState('split')
+  const [submittedBugId, setSubmittedBugId] = useState('')
+  const [submittedForFix, setSubmittedForFix] = useState([])
+  const [providers, setProviders] = useState({})
+  const [selectedProviders, setSelectedProviders] = useState([])
+  const [councilForm, setCouncilForm] = useState({
+    title: '',
+    description: '',
+    language: 'Python',
+    original_code: '',
+    error_message: '',
+    stack_trace: '',
+    affected_file: '',
+  })
+  const [evaluation, setEvaluation] = useState(null)
+  const [providerConfig, setProviderConfig] = useState({ provider: 'ollama', api_key: '', base_url: 'http://127.0.0.1:11434', model: 'llama3', enabled: true })
 
   const filteredBugs = useMemo(() => bugs.filter((bug) => {
     const query = historyFilter.text.toLowerCase()
@@ -130,15 +165,21 @@ function App() {
   useEffect(() => {
     let active = true
     const loadInitialData = async () => {
-      const [bugsResponse, statsResponse, systemResponse] = await Promise.all([
+      const [bugsResponse, statsResponse, systemResponse, presetsResponse, submittedFixResponse, providersResponse] = await Promise.all([
         fetch(`${API_BASE}/api/bugs`),
         fetch(`${API_BASE}/api/knowledge-base/stats`),
         fetch(`${API_BASE}/api/system-info`),
+        fetch(`${API_BASE}/api/code-fix/presets`),
+        fetch(`${API_BASE}/api/code-fix/submitted-bugs`),
+        fetch(`${API_BASE}/api/llm/providers`),
       ])
       if (!active) return
       if (bugsResponse.ok) setBugs(await bugsResponse.json())
       if (statsResponse.ok) setStats(await statsResponse.json())
       if (systemResponse.ok) setSystemInfo(await systemResponse.json())
+      if (presetsResponse.ok) setPresets((await presetsResponse.json()).presets || [])
+      if (submittedFixResponse.ok) setSubmittedForFix(await submittedFixResponse.json())
+      if (providersResponse.ok) setProviders((await providersResponse.json()).providers || {})
     }
     loadInitialData()
     return () => { active = false }
@@ -240,6 +281,99 @@ function App() {
     setMobileNavOpen(false)
   }
 
+  const selectPreset = (presetId) => {
+    setSelectedPreset(presetId)
+    const preset = presets.find((item) => item.id === presetId)
+    if (!preset) return
+    setCodeFixForm((previous) => ({
+      ...previous,
+      title: preset.title,
+      language: preset.language,
+      description: preset.description,
+      original_code: preset.original_code,
+      error_message: preset.defect_type,
+    }))
+  }
+
+  const generateCodeFix = async (payload = codeFixForm) => {
+    setLoading(true)
+    try {
+      const response = await fetch(`${API_BASE}/api/code-fix/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...payload,
+          line_number: payload.line_number ? Number(payload.line_number) : null,
+          preset_id: selectedPreset || null,
+        }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.detail || 'Unable to generate the code fix.')
+      setCodeFixResult(result)
+    } catch (error) {
+      showNotification(error.message, 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const selectSubmittedBugForFix = (bugId) => {
+    setSubmittedBugId(bugId)
+    const bug = submittedForFix.find((item) => item.bug_id === bugId)
+    if (!bug) return
+    setCodeFixForm((previous) => ({
+      ...previous,
+      title: bug.title,
+      language: bug.language || 'Unknown',
+      description: bug.description,
+      error_message: bug.log_analysis?.error_message || '',
+      stack_trace: bug.stack_trace || '',
+      affected_file: bug.log_analysis?.failure_point?.file_name || '',
+      line_number: bug.log_analysis?.failure_point?.line_number || '',
+    }))
+  }
+
+  const copyFixedCode = async () => {
+    if (!codeFixResult?.corrected_code) return
+    await navigator.clipboard.writeText(codeFixResult.corrected_code)
+    showNotification('Fixed code copied.')
+  }
+
+  const downloadFixedCode = () => {
+    if (!codeFixResult?.corrected_code) return
+    const extensions = { Python: 'py', Java: 'java', JavaScript: 'js', TypeScript: 'ts', C: 'c', 'C++': 'cpp', 'C#': 'cs', SQL: 'sql' }
+    const blob = new Blob([codeFixResult.corrected_code], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = `proposed-fix.${extensions[codeFixResult.language] || 'txt'}`
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const runCouncilEvaluation = async (event) => {
+    event.preventDefault()
+    if (!selectedProviders.length) {
+      showNotification('Select at least one provider.', 'error')
+      return
+    }
+    setLoading(true)
+    try {
+      const response = await fetch(`${API_BASE}/api/llm/evaluate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...councilForm, providers: selectedProviders }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.detail || 'Unable to run the council evaluation.')
+      setEvaluation(result)
+    } catch (error) {
+      showNotification(error.message, 'error')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const renderAnalysis = (bug) => (
     <div className="analysis-box">
       <div className="analysis-heading">
@@ -286,6 +420,85 @@ function App() {
           ) : <p className="muted-copy">Log analysis is not available for this report.</p>}
         </section>
       </div>
+      <div className="analysis-columns milestone-three-columns">
+        <section className="analysis-section">
+          <div className="analysis-section-title"><Icon name="bug" size={16} /><h4>Root cause analysis</h4></div>
+          {bug.root_cause_analysis ? (
+            <>
+              <div className="analysis-status-row">
+                <span className={`analysis-status status-${bug.root_cause_analysis.status || 'completed'}`}>{(bug.root_cause_analysis.status || 'completed').replaceAll('_', ' ')}</span>
+                <span className="metric-chip">Confidence {Math.round((bug.root_cause_analysis.confidence_score || 0) * 100)}%</span>
+              </div>
+              <p className="analysis-reasoning">{bug.root_cause_analysis.explanation}</p>
+              {bug.root_cause_analysis.root_cause_hypotheses?.length ? (
+                <div className="finding-list">
+                  {bug.root_cause_analysis.root_cause_hypotheses.map((item, index) => (
+                    <article className="finding-item" key={`${item.hypothesis}-${index}`}>
+                      <strong>{item.hypothesis}</strong>
+                      <p>{item.explanation}</p>
+                      <small>Hypothesis confidence: {Math.round((item.confidence_score || 0) * 100)}%</small>
+                    </article>
+                  ))}
+                </div>
+              ) : <p className="muted-copy">No confirmed root cause hypotheses are available.</p>}
+              {bug.root_cause_analysis.historical_bug_ids?.length > 0 && (
+                <div className="reference-row"><span>Historical references</span>{bug.root_cause_analysis.historical_bug_ids.map((id) => <code key={id}>{id}</code>)}</div>
+              )}
+            </>
+          ) : <p className="muted-copy">Root cause analysis is not available.</p>}
+        </section>
+        <section className="analysis-section">
+          <div className="analysis-section-title"><Icon name="search" size={16} /><h4>Duplicate detection</h4></div>
+          {bug.duplicate_detection ? (
+            <>
+              <div className="analysis-status-row">
+                <span className={`analysis-status status-${bug.duplicate_detection.is_duplicate ? 'completed' : 'partial'}`}>{bug.duplicate_detection.duplicate_status}</span>
+                <span className="metric-chip">{Math.round((bug.duplicate_detection.similarity_score || 0) * 100)}% top match</span>
+              </div>
+              <p className="analysis-reasoning">{bug.duplicate_detection.explanation}</p>
+              {bug.duplicate_detection.matching_bugs?.length ? (
+                <div className="finding-list">
+                  {bug.duplicate_detection.matching_bugs.map((item) => (
+                    <article className="finding-item" key={item.bug_id}>
+                      <div className="finding-heading"><strong>{item.title || item.bug_id}</strong><span>{Math.round((item.similarity_score || 0) * 100)}%</span></div>
+                      <code>{item.bug_id}</code>
+                      {item.description && <p>{item.description}</p>}
+                      {item.historical_resolution && <small>Resolution: {item.historical_resolution}</small>}
+                    </article>
+                  ))}
+                </div>
+              ) : <p className="muted-copy">No significant historical or submitted duplicate match was found.</p>}
+            </>
+          ) : <p className="muted-copy">Duplicate detection is not available.</p>}
+        </section>
+      </div>
+      <section className="analysis-section remediation-section">
+        <div className="analysis-section-title"><Icon name="sparkles" size={16} /><h4>Remediation recommendations</h4></div>
+        {bug.remediation ? (
+          <>
+            <div className="analysis-status-row">
+              <span className={`analysis-status status-${bug.remediation.status || 'completed'}`}>{(bug.remediation.status || 'completed').replaceAll('_', ' ')}</span>
+              <span className="metric-chip">Confidence {Math.round((bug.remediation.confidence_score || 0) * 100)}%</span>
+            </div>
+            {bug.remediation.recommendations?.length ? (
+              <div className="recommendation-list">
+                {bug.remediation.recommendations.map((item, index) => (
+                  <article className="recommendation-item" key={`${item.recommendation_description}-${index}`}>
+                    <div className="recommendation-heading"><strong>{item.recommendation_description}</strong><span className="evidence-badge">{(item.evidence_type || 'agent_generated_reasoning').replaceAll('_', ' ')}</span></div>
+                    <p><b>Implementation:</b> {item.implementation_guidance}</p>
+                    {item.supporting_historical_bugs?.length > 0 && <div className="reference-row"><span>Supports</span>{item.supporting_historical_bugs.map((id) => <code key={id}>{id}</code>)}</div>}
+                    {item.validation_steps?.length > 0 && <div className="validation-list"><b>Validation</b><ul>{item.validation_steps.map((step) => <li key={step}>{step}</li>)}</ul></div>}
+                    <small>Recommendation confidence: {Math.round((item.confidence_score || 0) * 100)}%</small>
+                  </article>
+                ))}
+              </div>
+            ) : <p className="muted-copy">No remediation recommendation is available.</p>}
+          </>
+        ) : <p className="muted-copy">Remediation analysis is not available.</p>}
+        {bug.agent_failures?.length > 0 && (
+          <div className="failure-callout"><Icon name="alert" size={16} /><span><b>Agent failures:</b> {bug.agent_failures.map((failure) => `${failure.agent}: ${failure.error}`).join('; ')}</span></div>
+        )}
+      </section>
     </div>
   )
 

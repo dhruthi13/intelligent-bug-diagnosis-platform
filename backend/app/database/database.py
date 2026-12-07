@@ -13,6 +13,7 @@ Base = declarative_base()
 
 def create_database() -> None:
     from app.models.bug import BugReport  # noqa: F401
+    from app.models.evaluation import LlmEvaluation  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
 
@@ -25,6 +26,10 @@ def create_database() -> None:
         migrations = {
             "triage_analysis": "ALTER TABLE bug_reports ADD COLUMN triage_analysis TEXT",
             "log_analysis": "ALTER TABLE bug_reports ADD COLUMN log_analysis TEXT",
+            "root_cause_analysis": "ALTER TABLE bug_reports ADD COLUMN root_cause_analysis TEXT",
+            "duplicate_detection": "ALTER TABLE bug_reports ADD COLUMN duplicate_detection TEXT",
+            "remediation": "ALTER TABLE bug_reports ADD COLUMN remediation TEXT",
+            "agent_failures": "ALTER TABLE bug_reports ADD COLUMN agent_failures TEXT",
             "analysis_status": "ALTER TABLE bug_reports ADD COLUMN analysis_status VARCHAR(30) DEFAULT 'pending'",
         }
         for column_name, statement in migrations.items():

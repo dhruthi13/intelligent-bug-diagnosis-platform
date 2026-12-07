@@ -115,3 +115,14 @@ The implemented `MozillaBugzillaCollector` fetches public Mozilla Bugzilla recor
 - No separate text-chunking component is implemented.
 - No ChromaDB retrieval result is consumed by the Triage Agent or Log Analysis Agent during automatic bug submission.
 - Other agent classes present in the repository are not invoked by the current orchestrator workflow.
+
+## Milestone 3 implemented extension
+
+The active orchestrator now extends the submission workflow with Root Cause, Duplicate Detection, and Remediation agents.
+
+- The existing historical ChromaDB collection supplies semantic evidence and resolutions.
+- Submitted bug reports are indexed in a separate `submitted_bug_reports` collection for duplicate comparison.
+- SQLite persists root-cause, duplicate, remediation, and agent-failure JSON fields.
+- Bug History renders original report information, M1/M2 agent results, M3 findings, status, confidence, references, and recommendations.
+- `POST /api/bugs/{bug_id}/analysis/retry` reruns the complete pipeline for an existing report.
+- The implementation is deterministic and local-first; no paid or external LLM is required.

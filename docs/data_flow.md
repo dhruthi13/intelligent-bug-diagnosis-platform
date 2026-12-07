@@ -25,6 +25,18 @@
 6. Triage and log JSON are stored on the bug record.
 7. Bug list/detail and dedicated analysis API responses expose the combined context.
 
+## Milestone 3 complete diagnosis flow
+
+1. The orchestrator executes Triage and Log Analysis first.
+2. It embeds the combined bug title, description, logs, and stack trace with the existing `all-MiniLM-L6-v2` model.
+3. `HistoricalBugRAG.search` retrieves top historical matches from ChromaDB.
+4. Submitted reports are also indexed in a separate `submitted_bug_reports` ChromaDB collection and searched for duplicate candidates.
+5. Root Cause Analysis combines log/triage context with ranked historical evidence and returns hypotheses or `insufficient_evidence`.
+6. Duplicate Detection applies configurable thresholds and returns likely duplicate, related issue, or no-significant-match status.
+7. Remediation receives all upstream outputs and historical resolutions, then produces structured recommendations and validation steps.
+8. SQLite stores all five agents' outputs and failure information as JSON text.
+9. Bug History retrieves the complete persisted findings through the existing report and analysis endpoints.
+
 ## Design intent
 
 This flow intentionally keeps each stage logically separated so future AI agents can plug into the same pipeline without breaking the core ingestion and retrieval model.

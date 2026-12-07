@@ -24,6 +24,10 @@ The main SQLite table is `bug_reports` and stores bug reports collected through 
 - `triage_analysis`: persisted JSON triage output
 - `log_analysis`: persisted JSON log-analysis output
 - `analysis_status`: `completed`, `partial`, `failed`, or `pending`
+- `root_cause_analysis`: persisted JSON root-cause hypotheses and evidence
+- `duplicate_detection`: persisted JSON duplicate classification and matching bugs
+- `remediation`: persisted JSON fix recommendations and validation guidance
+- `agent_failures`: persisted JSON list of agent execution failures
 
 ## Historical bug knowledge table concept
 

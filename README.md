@@ -10,6 +10,7 @@ The current implementation covers:
 
 - **Milestone 1: Foundation and Bug Understanding**
 - **Milestone 2: Bug Triage, Log Analysis, and Agent Orchestration**
+- **Milestone 3: Root Cause, Duplicate Detection, Remediation, and Structured Findings**
 
 The platform includes two implemented analysis agents:
 
@@ -532,6 +533,7 @@ The following endpoints are part of the current Milestone 2 API implementation:
 | GET | `/api/bugs` | Retrieve bug reports |
 | GET | `/api/bugs/{bug_id}` | Retrieve an individual bug report |
 | GET | `/api/bugs/{bug_id}/analysis` | Retrieve combined analysis results |
+| POST | `/api/bugs/{bug_id}/analysis/retry` | Retry complete persisted analysis |
 | POST | `/api/diagnosis/analyze` | Run the diagnosis analysis endpoint |
 | POST | `/api/knowledge-base/import` | Import historical datasets |
 | POST | `/api/knowledge-base/search` | Search similar historical defects |
@@ -545,7 +547,7 @@ http://127.0.0.1:8000/docs
 
 ## 13. Validation and Testing
 
-The project includes backend tests covering bug submission, validation, historical dataset processing, retrieval, and Milestone 2 agent functionality.
+The project includes backend tests covering bug submission, validation, retrieval, M1/M2 agents, and the M3 diagnosis and remediation workflow.
 
 ### 13.1 Run Backend Tests
 
@@ -563,14 +565,14 @@ cd .\frontend
 npm run build
 ```
 
-### 13.3 Milestone 2 Validation Results
+### 13.3 Milestone 3 Validation Results
 
-The recorded test results from the Milestone 2 implementation are:
+The recorded test results after implementing Milestone 3 are:
 
 | Validation | Result |
 |---|---:|
-| Complete backend test suite | 20 passed |
-| Milestone 2 focused tests | 11 passed |
+| Complete backend test suite | 30 passed |
+| Milestone 3 focused tests | 10 passed |
 | Frontend production build | Successful |
 
 One existing Starlette deprecation warning was reported during backend testing.
@@ -615,16 +617,13 @@ An aggregate log-analysis accuracy percentage is not reported because the seeded
 - Classification and parsing results depend on the quality and completeness of submitted bug information.
 - The historical knowledge base currently contains a limited demonstration dataset.
 - Semantic retrieval identifies similar historical records; similarity alone does not establish the actual root cause of a bug.
-- The current implementation does not provide a fully verified end-to-end LLM-generated diagnosis and fix recommendation pipeline.
+- Root-cause and remediation outputs are deterministic, evidence-aware local reasoning; they are not verified fixes or a generative LLM diagnosis.
+- Duplicate thresholds are configurable defaults and should be tuned as the indexed dataset grows.
 
 ---
 
 ## 15. Future Enhancements
 
-- Root Cause Analysis Agent for deeper investigation of software defects.
-- Duplicate Detection Agent for identifying duplicate or closely related bug reports.
-- Remediation Agent for generating possible code-level fixes.
-- Integration of retrieved historical evidence into a more advanced diagnosis workflow.
 - LLM-based diagnosis and explanation generation.
 - Expanded historical datasets from public software repositories.
 - Larger manually labelled datasets for more comprehensive accuracy evaluation.
@@ -650,7 +649,8 @@ http://127.0.0.1:8000/docs
 | Milestone | Description | Status |
 |---|---|---|
 | Milestone 1 | Foundation and Bug Understanding | Completed |
-| Milestone 2 | Bug Triage, Log Analysis and Agent Orchestration | Implemented and tested |
+| Milestone 2 | Bug Triage, Log Analysis and Agent Orchestration | Completed |
+| Milestone 3 | Root Cause, Duplicate Detection, Remediation and Structured Findings | Completed |
 
 **Project Title:** Intelligent Bug Diagnosis Platform with Fix Recommendation Assistance
 

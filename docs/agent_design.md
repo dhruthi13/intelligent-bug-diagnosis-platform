@@ -59,6 +59,27 @@ The triage agent combines keyword evidence, report completeness, and optional su
 
 The log agent parses Python, Java, JavaScript/Node, and generic text formats. It extracts exception types, messages, file and method locations, line numbers, class names where supported, and probable code-path methods. Missing values remain `null` or empty lists.
 
-### Future milestone scope
+## Milestone 3 implementation
 
-Root cause, duplicate detection, and remediation remain future work. Their existing service interfaces remain in the orchestrator but Milestone 2 does not require LLM or paid API dependencies.
+Milestone 3 adds three evidence-aware local agents:
+
+### Root Cause Agent
+- Searches the existing historical ChromaDB collection through `HistoricalBugRAG`.
+- Combines deterministic symptom rules with retrieved historical evidence.
+- Returns hypotheses, per-hypothesis confidence, supporting evidence, historical bug IDs, and an explicit insufficient-evidence status.
+- Keeps retrieved evidence, agent reasoning, and inferred hypotheses separate in its structured output.
+
+### Duplicate Detection Agent
+- Searches both historical records and the submitted-bug collection.
+- Ranks matches from the existing Sentence Transformers embeddings and ChromaDB.
+- Uses configurable likely-duplicate and related-issue thresholds.
+- Classifies results as `Likely Duplicate`, `Related Issue`, or `New / No Significant Match`.
+- The new submitted-bug collection prevents a previously submitted report from being classified by its own ID.
+
+### Remediation Agent
+- Uses triage, log, root-cause, duplicate, and historical-resolution inputs.
+- Generates historical-evidence, agent-generated, or general-best-practice recommendations.
+- Includes implementation guidance, supporting bug IDs, confidence, and validation steps.
+- Never claims that a fix was applied or verified.
+
+The agents are orchestrated independently. Retrieval and individual agent failures are recorded in `agent_failures`, while successful upstream outputs remain available. No external or paid LLM is used; the implementation is deterministic and local-first.

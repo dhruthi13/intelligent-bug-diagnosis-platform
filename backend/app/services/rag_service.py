@@ -8,6 +8,8 @@ from sentence_transformers import SentenceTransformer
 
 
 class HistoricalBugRAG:
+    SUBMITTED_COLLECTION_NAME = "submitted_bug_reports"
+
     def __init__(self, collection_name: str = "historical_bug_reports") -> None:
         self.model = SentenceTransformer("all-MiniLM-L6-v2")
         storage_path = Path(__file__).resolve().parents[2] / "vector_store"
@@ -132,6 +134,34 @@ class HistoricalBugRAG:
         collection = self.collection if collection_name is None else self._get_collection(collection_name)
         count = collection.count()
         return {"collection_name": collection.name, "record_count": count}
+
+    def index_submitted_bug(self, report: Dict[str, Any]) -> None:
+        collection = self._get_collection(self.SUBMITTED_COLLECTION_NAME)
+        existing = set(collection.get(include=[]).get("ids", []))
+        bug_id = str(report.get("bug_id") or "")
+        if not bug_id or bug_id in existing:
+            return
+        document = "\n".join(
+            str(report.get(field) or "")
+            for field in ["title", "description", "error_logs", "stack_trace"]
+            if report.get(field)
+        )
+        embedding = self.model.encode([document], convert_to_numpy=True)
+        collection.add(
+            ids=[bug_id],
+            embeddings=embedding.tolist(),
+            documents=[document],
+            metadatas=[{
+                "bug_id": bug_id,
+                "summary": str(report.get("title") or ""),
+                "description": str(report.get("description") or ""),
+                "component": str(report.get("component") or "unknown"),
+                "resolution": "",
+            }],
+        )
+
+    def search_submitted_bugs(self, query: str, limit: int = 5) -> Dict[str, Any]:
+        return self.search(query, limit=limit, collection_name=self.SUBMITTED_COLLECTION_NAME)
 
     def search(
         self,

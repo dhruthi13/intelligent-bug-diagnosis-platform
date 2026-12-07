@@ -1,84 +1,52 @@
 flowchart TB
-    subgraph UI["PRESENTATION LAYER · React frontend"]
-        React["React / Vite SPA"]
-        Pages["Dashboard · Bug Submission · Bug History<br/>Knowledge Base · Semantic Search · System Information"]
-        Upload["Bug report file upload"]
-        React --> Pages
-        Pages --> Upload
+    subgraph UI["PRESENTATION · React / Vite"]
+        Pages["Dashboard · Submit Bug · Bug History<br/>Knowledge Base · Semantic Search · System Information"]
+        Findings["Complete M1-M3 findings cards"]
+        Pages --> Findings
     end
 
-    subgraph API["APPLICATION / API LAYER · FastAPI"]
-        App["FastAPI application · CORS"]
-        Schemas["Pydantic request validation<br/>BugCreate · SearchRequest"]
-        BugRoutes["Bug routes<br/>POST /api/bugs · POST /api/bugs/upload<br/>GET /api/bugs · GET /api/bugs/{bug_id}<br/>GET /api/bugs/{bug_id}/analysis<br/>DELETE /api/bugs/{bug_id}"]
-        KBRoutes["Knowledge routes<br/>POST /api/knowledge-base/import<br/>GET /api/knowledge-base/stats<br/>POST /api/knowledge-base/search<br/>POST /api/knowledge-base/mozilla/collect<br/>GET /api/knowledge-base/mozilla/stats<br/>POST /api/knowledge-base/mozilla/search"]
-        OtherRoutes["POST /api/diagnosis/analyze<br/>GET /api/system-info · GET /health"]
-        App --> Schemas
-        App --> BugRoutes
-        App --> KBRoutes
-        App --> OtherRoutes
+    subgraph API["FASTAPI APPLICATION"]
+        Routes["Bug · Knowledge Base · Diagnosis<br/>System and health endpoints"]
     end
 
-    subgraph BugFlow["BUG ANALYSIS LAYER · submission workflow"]
-        BugService["bug_service.create_bug_record<br/>normalize report · generate BUG ID"]
-        Orchestrator["AgentOrchestrator.run<br/>independent execution · failure status"]
-        Triage["TriageAgent<br/>severity · priority · component<br/>confidence · reasoning"]
-        Logs["LogAnalysisAgent<br/>exception · message · failure point<br/>code path · confidence"]
-        Combined["Combined structured analysis<br/>completed · partial · failed"]
-        BugService --> Orchestrator
+    subgraph Agents["LOCAL AGENT ORCHESTRATION"]
+        Orchestrator["AgentOrchestrator"]
+        Triage["Triage Agent"]
+        Logs["Log Analysis Agent"]
+        Root["Root Cause Agent"]
+        Duplicate["Duplicate Detection Agent"]
+        Remediation["Remediation Agent"]
         Orchestrator --> Triage
         Orchestrator --> Logs
-        Triage --> Combined
-        Logs --> Combined
+        Orchestrator --> Root
+        Orchestrator --> Duplicate
+        Orchestrator --> Remediation
     end
 
-    subgraph KnowledgeFlow["HISTORICAL KNOWLEDGE PROCESSING & SEMANTIC RETRIEVAL"]
-        Sources["CSV / JSON files<br/>or JSON records"]
-        Mozilla["MozillaBugzillaCollector<br/>public Bugzilla records + comments"]
-        Parse["Parse & normalize<br/>Pandas CSV · Python JSON<br/>skip duplicate IDs"]
-        Doc["One combined document per record<br/>summary · description · logs<br/>comments · resolution<br/>No separate chunking stage"]
-        Embeddings["SentenceTransformer<br/>all-MiniLM-L6-v2<br/>encode documents"]
-        Query["User search query<br/>POST /api/knowledge-base/search"]
-        QueryEmbedding["Embed query<br/>model.encode([query])"]
-        VectorSearch["ChromaDB similarity query<br/>top-k · cosine distance<br/>score = 1 - distance"]
-        Results["Historical matches<br/>metadata · description · resolution<br/>similarity score"]
-        Sources --> Parse
-        Mozilla --> Parse
-        Parse --> Doc --> Embeddings
-        Query --> QueryEmbedding --> VectorSearch --> Results
+    subgraph Retrieval["RAG / SEMANTIC RETRIEVAL"]
+        Embed["SentenceTransformer<br/>all-MiniLM-L6-v2"]
+        Historical[("ChromaDB<br/>historical_bug_reports")]
+        Submitted[("ChromaDB<br/>submitted_bug_reports")]
+        Embed --> Historical
+        Embed --> Submitted
     end
 
-    subgraph Stores["DATA STORAGE LAYER"]
-        SQLite[("SQLite · SQLAlchemy<br/>bug_reports<br/>report fields · triage_analysis JSON<br/>log_analysis JSON · analysis_status")]
-        Chroma[("ChromaDB PersistentClient<br/>backend/vector_store<br/>historical_bug_reports<br/>mozilla_bug_reports<br/>IDs · documents · embeddings · metadata")]
+    subgraph Storage["PERSISTENCE"]
+        SQLite[("SQLite bug_reports<br/>M1/M2 triage and logs<br/>M3 root cause, duplicate, remediation<br/>agent failures and status")]
     end
 
-    React -->|"HTTP JSON / multipart"| App
-    App -->|"JSON API responses"| React
-    BugRoutes -->|"validated report"| BugService
-    BugService -->|"create report"| SQLite
-    Combined -->|"persist analysis JSON / status"| SQLite
-    KBRoutes -->|"import / collect"| Sources
-    KBRoutes -->|"Mozilla collection call"| Mozilla
-    Embeddings -->|"index vectors + metadata"| Chroma
-    Chroma -->|"nearest matches"| VectorSearch
-    Results -->|"API response"| KBRoutes
-    KBRoutes -->|"search results"| React
-
-    Diagnosis["/api/diagnosis/analyze"]
-    PreviewSearch["HistoricalBugRAG.search(description)"]
-    PreviewMatches["historical_matches returned separately;<br/>active agents do not consume the matches"]
-    OtherRoutes --> Diagnosis
-    Diagnosis --> PreviewSearch --> PreviewMatches --> Diagnosis
-    Diagnosis --> Orchestrator
-
-    classDef interface fill:#eff4ff,stroke:#8da9dc,color:#203a61
-    classDef api fill:#f4f1ff,stroke:#b0a3de,color:#3d3565
-    classDef analysis fill:#fff6e8,stroke:#dbb76e,color:#654c20
-    classDef retrieval fill:#eaf7f4,stroke:#73b6a8,color:#245b52
-    classDef storage fill:#edf5ff,stroke:#7397c8,color:#254469
-    class React,Pages,Upload interface
-    class App,Schemas,BugRoutes,KBRoutes,OtherRoutes api
-    class BugService,Orchestrator,Triage,Logs,Combined analysis
-    class Sources,Mozilla,Parse,Doc,Embeddings,Query,QueryEmbedding,VectorSearch,Results retrieval
-    class SQLite,Chroma storage
+    Pages -->|"HTTP JSON / multipart"| Routes
+    Routes --> Orchestrator
+    Triage --> Root
+    Logs --> Root
+    Historical -->|"semantic evidence"| Root
+    Historical -->|"historical matches"| Duplicate
+    Submitted -->|"submitted matches"| Duplicate
+    Root --> Remediation
+    Duplicate --> Remediation
+    Historical -->|"historical resolutions"| Remediation
+    Root --> Findings
+    Duplicate --> Findings
+    Remediation --> Findings
+    Routes --> SQLite
+    Orchestrator --> SQLite

@@ -21,6 +21,10 @@ class BugReport(Base):
     source = Column(String(50), default="manual")
     triage_analysis = Column(Text, nullable=True)
     log_analysis = Column(Text, nullable=True)
+    root_cause_analysis = Column(Text, nullable=True)
+    duplicate_detection = Column(Text, nullable=True)
+    remediation = Column(Text, nullable=True)
+    agent_failures = Column(Text, nullable=True)
     analysis_status = Column(String(30), default="pending")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(

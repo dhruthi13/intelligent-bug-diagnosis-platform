@@ -1,0 +1,30 @@
+[
+  {
+    "patch": "https://github.com/more-itertools/more-itertools/commit/f51a53bfd2fe9504063a33ef5f4a73e30d82d0e2",
+    "parent": "5d946b3590bfe92f1465c1b9b9830dd434745c84",
+    "test": "InterleaveEvenlyTests.test_no_iterables",
+    "before": "IndexError",
+    "after": "PASS"
+  },
+  {
+    "patch": "https://github.com/more-itertools/more-itertools/commit/67fcf640477c78605580f5ee703a54c73c1e7a8a",
+    "parent": "1ea82a711c69f590054987b5cb194157f8ce8ac4",
+    "test": "BucketTests.test_falsey_validator_is_honoured",
+    "before": "AssertionError",
+    "after": "PASS"
+  },
+  {
+    "patch": "https://github.com/more-itertools/more-itertools/commit/2b8d5cddce4ea01f88a973551cd50479cf5fa45f",
+    "parent": "b2f3aff7633057d234ec9186c18a53f4df306d08",
+    "test": "BucketTests.test_in_does_not_add_key",
+    "before": "AssertionError",
+    "after": "PASS"
+  },
+  {
+    "patch": "https://github.com/more-itertools/more-itertools/commit/fbd55137fe47b44f55190c3714c75f1b21bf834d",
+    "parent": "4aeb4338ae1407d8da9723e86da99efeb446f719",
+    "test": "ChunkedEvenTests.test_zero_chunk_size",
+    "before": "ValueError",
+    "after": "PASS"
+  }
+]

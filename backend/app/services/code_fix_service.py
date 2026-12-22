@@ -1,6 +1,9 @@
+import ast
 import difflib
 import re
 from typing import Any, Dict, List
+
+from app.services.python_corrections import propose_python
 
 
 PRESETS: List[Dict[str, Any]] = [
@@ -23,10 +26,10 @@ PRESETS: List[Dict[str, Any]] = [
         "description": "The average is computed when values may be empty.",
         "original_code": "def average(values):\n    return sum(values) / len(values)\n",
         "defect_type": "ZeroDivisionError",
-        "corrected_code": 'def average(values):\n    if not values:\n        raise ValueError("values must not be empty")\n    return sum(values) / len(values)\n',
-        "explanation": "The corrected implementation fails with an actionable validation error instead of an incidental division exception.",
-        "changes": ["Added an empty-list validation", "Raised ValueError with a clear message"],
-        "validation_steps": ["Test an empty list", "Test a populated list", "Confirm the ValueError message"],
+        "corrected_code": 'def average(values):\n    if not values:\n        return None\n    return sum(values) / len(values)\n',
+        "explanation": "An empty collection has no average. Return None before dividing by its length.",
+        "changes": ["Added an empty-list validation", "Return None for empty input"],
+        "validation_steps": ["Test an empty list", "Test a populated list", "Confirm empty input returns None"],
     },
     {
         "id": "java-null-pointer",
@@ -117,7 +120,7 @@ PRESETS: List[Dict[str, Any]] = [
         "language": "SQL",
         "title": "SQL query is vulnerable to injection",
         "description": "User input is concatenated into a SQL statement.",
-        "original_code": 'SELECT * FROM users WHERE username = "' + username + '";',
+        "original_code": 'SELECT * FROM users WHERE username = "\\"\'" || username_input || "\'";',
         "defect_type": "SQL injection",
         "corrected_code": 'SELECT * FROM users WHERE username = :username;',
         "explanation": "The parameter placeholder keeps untrusted input out of SQL syntax.",
@@ -128,43 +131,78 @@ PRESETS: List[Dict[str, Any]] = [
 
 
 class CodeFixService:
+    @staticmethod
+    def accepts_provider_code(language: str, source: str, corrected: str) -> bool:
+        if not isinstance(corrected, str) or not corrected.strip() or corrected == source:
+            return False
+        if language.lower() != "python":
+            return True
+        # Validate without running model output. Preserve declarations and unrelated functions.
+        def definitions(tree):
+            return [(type(n), n.name, ast.dump(n.args) if hasattr(n, "args") else None)
+                    for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))]
+        try:
+            compile(corrected, "<provider proposal>", "exec", dont_inherit=True)
+            after = ast.parse(corrected)
+        except (ValueError, SyntaxError, RecursionError, OverflowError):
+            return False
+        try:
+            before = ast.parse(source)
+        except (ValueError, SyntaxError, RecursionError, OverflowError):
+            # A syntax error may prevent parsing the original declarations.
+            names = re.findall(r"(?m)^\\s*(?:async\\s+)?(?:def|class)\\s+(\\w+)", source)
+            return sorted(names) == sorted(name for _, name, _ in definitions(after))
+        if definitions(before) != definitions(after) or ast.dump(before) == ast.dump(after):
+            return False
+        functions = (ast.FunctionDef, ast.AsyncFunctionDef)
+        old = [ast.dump(n) for n in before.body if isinstance(n, functions)]
+        new = [ast.dump(n) for n in after.body if isinstance(n, functions)]
+        return len(old) == len(new) and sum(a != b for a, b in zip(old, new)) <= 1
+
     def list_presets(self) -> List[Dict[str, Any]]:
         return PRESETS
 
     def generate(self, payload: Dict[str, Any], rag_service: Any = None) -> Dict[str, Any]:
         language = str(payload.get("language") or "Unknown")
-        preset_id = payload.get("preset_id")
+        original_code = payload.get("original_code") or ""
+        mode = payload.get("input_mode") or ("preset" if payload.get("preset_id") else "custom")
+        preset_id = payload.get("preset_id") if mode == "preset" else None
         preset = next((item for item in PRESETS if item["id"] == preset_id), None)
-        if preset is None:
-            text = " ".join([
-                str(payload.get("title") or ""),
-                str(payload.get("description") or ""),
-                str(payload.get("error_message") or ""),
-            ]).lower()
-            preset = next((
-                item for item in PRESETS
-                if item["language"].lower() == language.lower()
-                and any(term in text for term in [item["defect_type"].lower(), "null", "zero", "inject", "resource", "validation"])
-            ), None)
+        if preset and language == "Unknown":
+            language = preset["language"]
+        proposal = None
+        if preset and language.casefold() == preset["language"].casefold():
+            # Only legacy preset-only requests may omit source. Never replace edited code.
+            if payload.get("original_code") is None:
+                original_code = preset["original_code"]
+            if original_code == preset["original_code"]:
+                proposal = preset
 
-        original_code = str(payload.get("original_code") or "")
-        if preset:
-            corrected_code = preset["corrected_code"]
+        if language.casefold() == "python":
+            if proposal and (payload.get("expected_behavior")
+                             or any(payload.get(k) and payload[k] != preset[field] for k, field in
+                                    (("description", "description"), ("error_message", "defect_type")))):
+                # The user's requirements can override the example's default fallback.
+                proposal = None
+                payload = {**payload, "error_message": payload.get("error_message") or preset["defect_type"]}
+            if not proposal:
+                proposal = propose_python(original_code, payload)
+
+        if proposal:
+            corrected_code = proposal["corrected_code"]
             status = "completed"
-            explanation = preset["explanation"]
-            changes = preset["changes"]
-            validation_steps = preset["validation_steps"]
-            defect_type = preset["defect_type"]
-            if original_code:
-                defect_type = str(payload.get("error_message") or preset["defect_type"])
-                explanation = preset["explanation"] + " Applied to the supplied defect context as a proposed example, not a verified repository patch."
+            explanation = proposal["explanation"]
+            changes = proposal["changes"]
+            validation_steps = proposal["validation_steps"]
+            defect_type = proposal["defect_type"]
         else:
             corrected_code = ""
             status = "insufficient_evidence"
-            explanation = "A complete, reliable code correction cannot be produced without source code or a recognized defect pattern."
+            explanation = ("No supported correction could be identified for the supplied code and defect. No changes proposed."
+                           if original_code.strip() else "Supply the relevant source code to generate a correction.")
             changes = []
-            validation_steps = ["Supply the relevant complete function or file", "Confirm the exact error and stack trace", "Run the project's existing tests"]
-            defect_type = str(payload.get("error_message") or "Unspecified defect")
+            validation_steps = ["Confirm the failing line and error message against the supplied source."]
+            defect_type = payload.get("error_message") or "Unspecified defect"
 
         historical_matches = []
         if rag_service is not None:
@@ -175,14 +213,14 @@ class CodeFixService:
             except Exception:
                 historical_matches = []
 
-        diff = self.generate_diff(original_code or preset["original_code"] if preset else original_code, corrected_code)
+        diff = self.generate_diff(original_code, corrected_code) if corrected_code else ""
         return {
             "status": status,
             "language": language,
             "defect_type": defect_type,
             "affected_file": payload.get("affected_file"),
             "line_number": payload.get("line_number"),
-            "original_code": original_code or (preset["original_code"] if preset else ""),
+            "original_code": original_code,
             "corrected_code": corrected_code,
             "unified_diff": diff,
             "explanation": explanation,
@@ -203,4 +241,9 @@ class CodeFixService:
     def generate_diff(self, original_code: str, corrected_code: str) -> str:
         original = original_code.splitlines(keepends=True)
         corrected = corrected_code.splitlines(keepends=True)
-        return "".join(difflib.unified_diff(original, corrected, fromfile="before", tofile="after"))
+        lines = difflib.unified_diff(original, corrected, fromfile="before", tofile="after")
+        return "".join(
+            line.rstrip("\r\n") + "\n" if line.endswith(("\r", "\n"))
+            else line + "\n\\ No newline at end of file\n"
+            for line in lines
+        )

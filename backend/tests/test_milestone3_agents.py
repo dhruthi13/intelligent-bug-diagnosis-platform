@@ -1,3 +1,4 @@
+import uuid
 from fastapi.testclient import TestClient
 
 from app.agents.agent_orchestrator import AgentOrchestrator
@@ -8,6 +9,17 @@ from app.main import app
 
 
 client = TestClient(app)
+
+
+def _auth_headers():
+    uname = f"m3_{uuid.uuid4().hex[:8]}"
+    res = client.post("/api/auth/register", json={
+        "username": uname,
+        "email": f"{uname}@example.local",
+        "password": "correct-horse-battery",
+    })
+    assert res.status_code == 200, res.text
+    return {"Authorization": f"Bearer {res.cookies['bugsense_session']}"}
 
 
 def historical(score=0.82, bug_id="HIST-100"):
@@ -176,6 +188,7 @@ def test_orchestrator_partial_failure_preserves_outputs(monkeypatch):
 
 
 def test_api_persists_and_retrieves_milestone3_findings():
+    headers = _auth_headers()
     response = client.post("/api/bugs", json={
         "title": "Database timeout after repeated retry",
         "description": "The database pool becomes exhausted after repeated connection retry attempts.",
@@ -186,14 +199,14 @@ def test_api_persists_and_retrieves_milestone3_findings():
         "priority": "high",
         "error_logs": "TimeoutError: database pool exhausted",
         "stack_trace": '  File "/app/db.py", line 42, in retry',
-    })
+    }, headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["root_cause_analysis"] is not None
     assert body["duplicate_detection"] is not None
     assert body["remediation"] is not None
 
-    detail = client.get(f"/api/bugs/{body['bug_id']}/analysis")
+    detail = client.get(f"/api/bugs/{body['bug_id']}/analysis", headers=headers)
     assert detail.status_code == 200
     detail_body = detail.json()
     assert detail_body["root_cause_analysis"]["status"]
@@ -202,12 +215,13 @@ def test_api_persists_and_retrieves_milestone3_findings():
 
 
 def test_retry_analysis_endpoint():
+    headers = _auth_headers()
     created = client.post("/api/bugs", json={
         "title": "Retry analysis behavior",
         "description": "A submit issue needs a complete diagnosis and remediation analysis.",
         "component": "API",
-    })
+    }, headers=headers)
     assert created.status_code == 200
-    retried = client.post(f"/api/bugs/{created.json()['bug_id']}/analysis/retry")
+    retried = client.post(f"/api/bugs/{created.json()['bug_id']}/analysis/retry", headers=headers)
     assert retried.status_code == 200
     assert retried.json()["root_cause_analysis"] is not None

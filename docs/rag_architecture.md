@@ -1,83 +1,21 @@
-# RAG Architecture
+# Historical retrieval and ingestion
 
-## What is retrieval-augmented generation?
+## Record contract
 
-Retrieval-Augmented Generation (RAG) is a pattern that combines information retrieval with generation. Instead of asking a language model to answer from memory alone, the system retrieves the most relevant historical documents and provides them as context before generating a response.
+`HistoricalBugRAG.clean_record` maps issue_id, bugid or id to bug_id, details to description, module to component and fix or resolution_details to resolution. It normalizes whitespace, missing cells, NaN, severity aliases and status case. Unknown values remain unknown or empty. A source-free import has unknown provenance. Use explicit source and source_url, bug_id, summary, description, product, component, severity, priority, status, resolution_status, comments, stack_trace, error_logs, exception_type, root_cause, resolution, confirmed_fix_details, patch, created_at and modified_at when available. CSV/JSON ingestion is administrative. Do not infer a fix from workflow status.
 
-This is especially useful for bug diagnosis because the system can reference prior bug reports and fixes when reasoning about a new defect.
+An absent identifier receives a stable digest of normalized fields. A change in those fields changes the generated ID, so supply the original identifier for updatable records. A batch rejects unusable entries and skips repeated IDs. Existing IDs are skipped on ordinary import. Updates embed before upsert and prune superseded field chunks after a successful write. A failed embedding must not remove the previous version. Review changes and keep a backup before bulk replacement.
 
-## Document ingestion
+## Representation and ranking
 
-The intake pipeline begins with historical bug reports from various sources such as public bug trackers or testing datasets. These documents are loaded into a structured ingestion pipeline that normalizes them before indexing.
+1. Build separate chunks for summary, description, logs, trace, comments, cause, patch, fix details and resolution. Exclude absent fields, resolution placeholders and duplicate text. The window is 800 characters with 150 overlap. The encoder may truncate long token sequences earlier. Chunk IDs combine bug ID, field name and offset index. Formatting is normalized for retrieval, so never apply a patch reconstructed from vectors.
+2. Encode batches of 32 with sentence-transformers/all-MiniLM-L6-v2. Chroma stores documents, IDs, embeddings and metadata including chunk type/index, original reference, title, description, component, status, exception, source, resolution details and dates. Chroma uses [cosine space](https://cookbook.chromadb.dev/core/collections/). Its persistence is independent of SQLite.
+3. Encode one search query for the four historical collections. Retrieve up to three times the requested number of chunks per collection. Use max(0, 1 − distance) rounded to four decimals. Keep the best chunk per bug and merge by descending similarity. The raw search page supports exploration. Its results are not all used in diagnosis.
+4. Submitted vectors use title, description, logs and trace in one document. SQL supplies eligible IDs for the same owner. Exclude self and deleted records before use. Previously submitted observations are duplicate candidates, not confirmed historical causes. Historical knowledge is shared with authenticated users after review.
+5. The inference filter requires a compatible technical signal or matching exception and screens conflicting metadata. Raw scores never become diagnoses on their own. An approved record retains the originating ID. The evidence object exposes title, ID, source, resolution, description and score.
 
-## Data cleaning
+## Threshold calibration
 
-Before indexing, records are cleaned to handle:
+The old root cutoff of 0.35 admitted the reported 0.39 timeout. Three paraphrase probes in a 1,000-issue test scored 0.7803, 0.6841 and 0.8741 at rank one. The highest runner-up in those queries was 0.5538. The related/evidence floor of 0.56 is a rounded separation for these observations, with a separate compatibility filter. Other corpora may need a different threshold.
 
-- missing values
-- inconsistent field names
-- duplicates
-- empty descriptions
-- unstructured comments or logs
-- mixed-case text and extra whitespace
-
-This keeps the retrieval system reliable and reduces noise.
-
-## Chunking
-
-Large records are split into manageable chunks so a retrieval system can match relevant sections with better accuracy. Each chunk maintains metadata such as bug ID, summary, product, severity, and resolution.
-
-Typical chunk sources include:
-
-- description
-- comments
-- stack traces
-- logs
-- resolution text
-
-## Embedding generation
-
-Each chunk is converted into an embedding vector using a sentence transformer model. Embeddings capture semantic meaning rather than only exact text matches.
-
-## Vector database indexing
-
-The generated vectors are stored in a vector database such as ChromaDB. Each document record includes both the text and metadata. This allows fast similarity-based retrieval based on semantic closeness.
-
-## Similarity retrieval
-
-When a new bug report arrives, the system creates an embedding for its text and queries the vector database. It retrieves the nearest historical records using cosine similarity or a related vector similarity metric.
-
-## Context construction
-
-The retrieved bug records are assembled into a context block. This context contains:
-
-- bug ID
-- summary
-- description
-- severity
-- resolution
-- similarity score
-
-This retrieved context is then available for reasoning or future LLM-based diagnosis steps.
-
-## LLM-based response generation
-
-In a later milestone, a language model can take the retrieved context and the new bug report, then suggest:
-
-- likely root cause categories
-- related historical bugs
-- relevant remediation steps
-- whether the issue may be a duplicate
-
-## Advantages of RAG for bug diagnosis
-
-RAG adds value because it:
-
-- finds similar historical defects even when wording differs
-- reduces dependence on random model memory
-- makes diagnosis more explainable by grounding answers in evidence
-- supports future multi-agent workflows and reasoning chains
-
-## Scope in this milestone
-
-This project implements the retrieval foundation without pretending the retrieval stage is a full autonomous diagnosis engine. The architecture is modular and ready for future LLM integration.
+At 0.68 the eight authored text pairs produced binary precision 0.50 and recall 1.00. Moving the likely-duplicate threshold to 0.80 reduced confusion among related reports. The similarity-only rule detected one of three public paraphrases. At the default setting, a score of at least 0.65 with a 0.12 lead over other eligible matches can now qualify if four normalized terms overlap and cover at least 60% of the shorter term set. Opposing operations block this promotion. An explicit likely threshold disables promotion. All three public paraphrases now qualify. Conflicting zero-sized input and infrastructure failure triggers are filtered before classification. Mismatching known components downgrade a top match to related. These thresholds were selected using development cases and are not independent accuracy estimates. See [actual ranks](../backend/benchmarks/scaling.json).

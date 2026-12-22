@@ -1,52 +1,46 @@
-flowchart TB
-    subgraph UI["PRESENTATION · React / Vite"]
-        Pages["Dashboard · Submit Bug · Bug History<br/>Knowledge Base · Semantic Search · System Information"]
-        Findings["Complete M1-M3 findings cards"]
-        Pages --> Findings
-    end
-
-    subgraph API["FASTAPI APPLICATION"]
-        Routes["Bug · Knowledge Base · Diagnosis<br/>System and health endpoints"]
-    end
-
-    subgraph Agents["LOCAL AGENT ORCHESTRATION"]
-        Orchestrator["AgentOrchestrator"]
-        Triage["Triage Agent"]
-        Logs["Log Analysis Agent"]
-        Root["Root Cause Agent"]
-        Duplicate["Duplicate Detection Agent"]
-        Remediation["Remediation Agent"]
-        Orchestrator --> Triage
-        Orchestrator --> Logs
-        Orchestrator --> Root
-        Orchestrator --> Duplicate
-        Orchestrator --> Remediation
-    end
-
-    subgraph Retrieval["RAG / SEMANTIC RETRIEVAL"]
-        Embed["SentenceTransformer<br/>all-MiniLM-L6-v2"]
-        Historical[("ChromaDB<br/>historical_bug_reports")]
-        Submitted[("ChromaDB<br/>submitted_bug_reports")]
-        Embed --> Historical
-        Embed --> Submitted
-    end
-
-    subgraph Storage["PERSISTENCE"]
-        SQLite[("SQLite bug_reports<br/>M1/M2 triage and logs<br/>M3 root cause, duplicate, remediation<br/>agent failures and status")]
-    end
-
-    Pages -->|"HTTP JSON / multipart"| Routes
-    Routes --> Orchestrator
-    Triage --> Root
-    Logs --> Root
-    Historical -->|"semantic evidence"| Root
-    Historical -->|"historical matches"| Duplicate
-    Submitted -->|"submitted matches"| Duplicate
-    Root --> Remediation
-    Duplicate --> Remediation
-    Historical -->|"historical resolutions"| Remediation
-    Root --> Findings
-    Duplicate --> Findings
-    Remediation --> Findings
-    Routes --> SQLite
-    Orchestrator --> SQLite
+flowchart TD
+  U[React workspace] --> A[FastAPI sessions and role checks]
+  A --> B[Manual form or bounded text upload]
+  B --> V[Decode and validate with BugCreate]
+  V --> DB[(SQLite submitted reports)]
+  DB --> O[AgentOrchestrator]
+  O --> T[Triage]
+  O --> L[Log analysis]
+  T --> Q[Enriched retrieval query]
+  L --> Q
+  I[Public collectors or admin import] --> C[Normalize fields and IDs]
+  C --> K[Chunk each field]
+  K --> E[MiniLM embeddings]
+  E --> H[(Historical Chroma collections)]
+  Q --> S[Cosine search and ID ranking]
+  H --> S
+  X[(Submitted Chroma)] --> S
+  DB --> F[Eligible prior IDs by owner]
+  F --> S
+  S --> R[Root cause with compatible history]
+  S --> D[Duplicate detection]
+  T --> R
+  L --> R
+  T --> D
+  L --> D
+  R --> M[Remediation]
+  D --> M
+  L --> M
+  T --> M
+  S --> M
+  M --> P[Persist findings and failures]
+  P --> DB
+  P --> X
+  P --> U
+  DB --> G[Admin confirms resolution]
+  G --> J[Admin approves]
+  J --> C
+  A --> Y[Code Fix and Diff]
+  A --> W[Admin Council and bounded debate]
+  Y -. optional .-> Z[Configured providers]
+  W --> Z
+  Z --> N[Candidate checks]
+  N --> U
+  DB --> AA[Pattern analytics and history]
+  H --> AA
+  AA --> U

@@ -40,3 +40,12 @@ backend/chroma_db/
 # Generated vector database
 backend/vector_store/
 backend/chroma_db/
+
+backend/backups/
+backend/uploads/
+data/private_issues/
+data/*/raw/
+tmp_download/
+*.db-*
+*.sqlite3-*
+academic-submission/

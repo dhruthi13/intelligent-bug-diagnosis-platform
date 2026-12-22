@@ -1,87 +1,19 @@
-# Research and Technical Understanding
+# Research and literature
 
-## 1. What is software defect analysis?
+A defect report connects user impact, a reproducible trigger, environment, expected and observed behavior, and sometimes an exception trace. A historical record also needs an original ID, product/component, timestamps, workflow status and provenance. A closed report can lack a verified fix. Treat a status, a diagnosis and a patch as three different kinds of evidence.
 
-Software defect analysis is the systematic study of defects, faults, and failures found during development, testing, and production usage. Its goal is to understand not only what failed, but also why it failed, how severe the problem is, and what corrective action is needed.
+## Workflow and alternatives
 
-Defect analysis helps engineering teams:
+Conventional debugging starts with reproduction, severity triage and the earliest observable failure. Text search and stack signatures work well with exact identifiers but miss paraphrases. Manual review determines whether a similar stack actually reflects the same defect. A generative model can propose code quickly but can miss requirements and may return a plausible answer unrelated to the input. The optional Council therefore reports confidence separately from successful example checks.
 
-- identify where the bug appeared in the workflow
-- classify whether the issue is logic, integration, performance, security, or environment-related
-- prioritize remediation work
-- connect symptoms to root causes
-- reduce repeat incidents through historical learning
+[Sentence-BERT, Reimers and Gurevych, 2019](https://aclanthology.org/D19-1410/) describes independently encoded sentences for scalable similarity search. The application uses the [all-MiniLM-L6-v2 model](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) to map chunks into 384-dimensional vectors. Cosine proximity measures semantic alignment and cannot establish a shared cause. Approximate nearest-neighbor search trades exhaustive scoring for response time.
 
-## 2. Bug identification and classification
+[Lewis et al., 2020](https://arxiv.org/abs/2005.11401) combine retrieval and generation. Here the main pipeline uses retrieval-augmented **rules**. The five agents do not train a neural generator or call a language model on every report. Separating agents makes log extraction independently measurable, preserves evidence provenance, allows partial diagnosis after a parser failure and permits a different duplicate threshold from the stricter recommendation checks. The trade-off is more interfaces and propagation of imperfect upstream decisions.
 
-A bug report typically contains a title, description, logs, error messages, stack trace, affected product, and impacted environment. Teams classify bugs by:
+## Public issue sources
 
-- type: functional, regression, performance, security, usability, compatibility
-- source: backend, frontend, database, infrastructure, integration
-- severity: low, medium, high, critical
-- priority: low, medium, high, urgent
+Mozilla's [Bugzilla](https://bugzilla.mozilla.org/) uses numeric IDs, components and comments. The local Bugzilla examples include enhancement requests. [Mozilla PDF.js](https://github.com/mozilla/pdf.js/issues), [Apache Arrow](https://github.com/apache/arrow/issues) and [Eclipse JDT Core](https://github.com/eclipse-jdt/eclipse.jdt.core/issues) use repository-scoped numbers, bodies and labels. The [issues endpoint](https://docs.github.com/en/rest/issues/issues) can also return pull requests. The collector removes those and records a source link. Source selection favors available closed reports and underrepresents active, confidential and poorly labeled issues. The [manifest](DATASET_MANIFEST.md) separates sources from synthetic examples and approved local knowledge.
 
-This classification is important because it drives triage, ownership, and response time.
+## Selection
 
-## 3. Severity and priority
-
-Severity describes the impact of a defect on the product or customer experience. Priority describes how quickly the team should fix it.
-
-Examples:
-
-- Severity: critical = data loss, system outage, severe security issue
-- Priority: urgent = fix immediately before other work
-
-## 4. Defect lifecycle
-
-A defect usually moves through stages such as:
-
-- reported
-- triaged
-- assigned
-- investigated
-- fixed
-- validated
-- closed
-
-Understanding the lifecycle helps teams build better monitoring and response processes.
-
-## 5. Root cause analysis
-
-Root cause analysis (RCA) aims to go beyond the visible symptom and identify the underlying cause. Common methods include:
-
-- tracing stack traces and logs
-- comparing regression history
-- reviewing code paths and assumptions
-- checking configuration drift and environment differences
-- analyzing historical defects with similar signatures
-
-## 6. Bug report structure
-
-A good bug report includes:
-
-- title
-- summary
-- description
-- affected component
-- reproduction steps
-- expected behavior
-- actual behavior
-- error logs or stack trace
-- environment details
-- severity and priority
-
-## 7. Why historical defect information matters
-
-Historical defects are valuable because they provide context for future investigations. New bug reports often resemble prior issues in a pattern, stack trace, component, or failure mechanism. By indexing and retrieving those records, the system can help teams:
-
-- find duplicates
-- identify likely cause categories
-- discover previously used fixes
-- improve triage quality
-
-This is the foundation of the RAG-enabled bug diagnosis platform.
-
-## 8. Relationship to this project
-
-This milestone focuses on building the foundation for a future intelligent diagnosis workflow. It does not claim fully autonomous bug fixing. Instead, it creates a structured foundation for bug submission, dataset ingestion, semantic retrieval, and extensible agent design.
+React supports structured cards and file input without a new design system. FastAPI and Pydantic separate payload validation from rule execution. SQLite is convenient for local transactional storage. Chroma provides persistent cosine search with metadata and field-level traceability. Local embeddings reduce network dependence after the initial download. Costs include CPU latency, one-machine persistence, difficulty coordinating updates across two stores and limited interpretation of unseen programming errors. See [technology notes](technology_selection.md) and the [measured error analysis](m4_test_results.md).

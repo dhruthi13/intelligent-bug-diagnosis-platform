@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import uuid
 
 from fastapi.testclient import TestClient
 
@@ -10,6 +11,17 @@ from app.main import app
 
 
 client = TestClient(app)
+
+
+def _auth_headers():
+    uname = f"m2_{uuid.uuid4().hex[:8]}"
+    res = client.post("/api/auth/register", json={
+        "username": uname,
+        "email": f"{uname}@example.local",
+        "password": "correct-horse-battery",
+    })
+    assert res.status_code == 200, res.text
+    return {"Authorization": f"Bearer {res.cookies['bugsense_session']}"}
 
 
 def test_triage_critical_and_authentication_component():
@@ -106,6 +118,36 @@ def test_unstructured_missing_and_malformed_logs():
     assert malformed["confidence_score"] >= 0
 
 
+def test_javascript_typescript_stack_formats():
+    javascript = LogAnalysisAgent().analyze({
+        "error_logs": "TypeError: Cannot read properties of null",
+        "stack_trace": "at readUser (/app/src/users.js:42:15)",
+    })
+    assert javascript["exception_type"] == "TypeError"
+    assert javascript["failure_point"]["file_name"] == "users.js"
+    assert javascript["failure_point"]["line_number"] == 42
+
+    typescript = LogAnalysisAgent().analyze({
+        "error_logs": "UnhandledPromiseRejection: request failed",
+        "stack_trace": "at async loadUser (/app/src/users.ts:18:9)",
+    })
+    assert typescript["error_message"]
+    assert typescript["failure_point"]["file_name"] == "users.ts"
+    assert typescript["failure_point"]["line_number"] == 18
+
+
+def test_nested_multiple_exception_log():
+    result = LogAnalysisAgent().analyze({
+        "error_logs": (
+            "Caused by: TimeoutError: database unavailable\n"
+            "Caused by: AuthenticationException: invalid session"
+        ),
+        "stack_trace": "",
+    })
+    assert result["exception_type"] in {"TimeoutError", "AuthenticationException"}
+    assert result["error_message"]
+
+
 def test_orchestrator_runs_both_agents_independently():
     result = AgentOrchestrator().run({
         "bug_id": "BUG-TEST",
@@ -135,6 +177,7 @@ def test_orchestrator_failure_handling(monkeypatch):
 
 
 def test_bug_submission_persists_and_returns_analysis():
+    headers = _auth_headers()
     response = client.post("/api/bugs", json={
         "title": "Login fails with invalid token",
         "description": "The authentication flow crashes after the session token expires.",
@@ -145,7 +188,7 @@ def test_bug_submission_persists_and_returns_analysis():
         "priority": "medium",
         "error_logs": "AuthenticationError: Invalid session token",
         "stack_trace": '  File "/app/auth.py", line 28, in authenticate',
-    })
+    }, headers=headers)
     assert response.status_code == 200, response.text
     bug = response.json()
     assert bug["analysis_status"] == "completed"
@@ -153,22 +196,23 @@ def test_bug_submission_persists_and_returns_analysis():
     assert bug["log_analysis"]["exception_type"] == "AuthenticationError"
     assert bug["component"] == "Authentication"
 
-    detail = client.get(f"/api/bugs/{bug['bug_id']}/analysis")
+    detail = client.get(f"/api/bugs/{bug['bug_id']}/analysis", headers=headers)
     assert detail.status_code == 200
     assert detail.json()["bug_id"] == bug["bug_id"]
 
 
 def test_submission_without_logs_and_multiple_submissions():
+    headers = _auth_headers()
     no_logs = client.post("/api/bugs", json={
         "title": "UI setting is slow",
         "description": "The settings screen responds slowly when a large form is displayed.",
         "component": "Frontend",
-    })
+    }, headers=headers)
     second = client.post("/api/bugs", json={
         "title": "Search result formatting",
         "description": "A minor cosmetic label typo appears beside search results.",
         "component": "Frontend",
-    })
+    }, headers=headers)
     assert no_logs.status_code == 200
     assert no_logs.json()["analysis_status"] == "completed"
     assert no_logs.json()["log_analysis"]["exception_type"] is None

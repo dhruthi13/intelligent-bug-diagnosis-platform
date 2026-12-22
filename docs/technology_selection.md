@@ -1,52 +1,13 @@
-# Technology Selection
+# Technology and operating constraints
 
-## 1. Frontend Technologies
+|Layer|Choice|Benefit and cost|
+|---|---|---|
+|Client|React 19, Vite 8, native fetch, Vitest and Testing Library|Reuses the workspace and a same-origin development proxy. Production needs its own proxy.|
+|API|FastAPI, Pydantic 2, Starlette|Typed requests and generated [OpenAPI](http://127.0.0.1:8000/openapi.json). Some response dictionaries need application-level checks.|
+|Persistence|SQLAlchemy 2, SQLite|Small deployment and atomic SQL transactions. Chroma writes require separate recovery.|
+|Semantic search|sentence-transformers 3.2.1 and Chroma 0.5.23|Local CPU execution and reusable vectors. Generic embeddings confuse similar symptoms.|
+|Agents|Python regex, counters, AST and explicit evidence rules|Traceable hypotheses with coverage limited to supported patterns.|
+|Optional providers|HTTPX, Ollama and configured external providers|Separate corrective proposals with administrator control. Model availability and memory vary.|
+|Verification|pytest, TestClient, restricted interpreter and Vitest|Repeatable isolated tests. They cannot establish behavior for arbitrary repositories.|
 
-- **React 19.3.1:** Component-based frontend development.
-- **React DOM 19.3.1:** Rendering React components in the browser.
-- **Vite 8.3.6:** Frontend development server and production build tooling.
-- **@vitejs/plugin-react 6.1.2:** React integration with Vite.
-- **CSS:** Custom styling and responsive dashboard design.
-- **Oxlint 1.90.0:** Frontend code linting.
-
-## 2. Backend Technologies
-
-- **Python 3.12.6:** Primary backend programming language.
-- **FastAPI 0.115.0:** REST API development.
-- **Uvicorn 0.30.6:** ASGI server.
-- **Pydantic 2.9.2:** Request validation and data modelling.
-- **SQLAlchemy 2.0.36:** ORM-based database operations.
-- **SQLite:** Lightweight relational database for local persistence.
-- **python-multipart 0.0.9:** Multipart form data and file upload support.
-
-## 3. AI and Semantic Search Technologies
-
-- **Sentence Transformers 3.2.1:** Semantic embedding generation.
-- **ChromaDB 0.5.23:** Vector storage, metadata management and similarity search.
-- **Pandas 2.2.3:** Historical dataset processing and cleaning.
-- **CSV and JSON:** Historical defect dataset ingestion formats.
-
-## 4. Testing Technologies
-
-- **Pytest 8.3.3:** Backend testing.
-- **HTTPX 0.27.2:** HTTP client operations and API testing.
-
-## 5. Technology Selection Justification
-
-The selected technologies are lightweight, open-source and suitable for local development.
-
-- React and Vite support component-based frontend development and efficient builds.
-- FastAPI provides a lightweight framework for backend REST services.
-- SQLite enables local relational data storage without requiring a separate database server.
-- Sentence Transformers generates semantic representations of bug reports.
-- ChromaDB provides vector storage and similarity-based retrieval.
-- Pandas simplifies historical defect dataset processing.
-- Pytest and HTTPX support backend testing and API validation.
-
-## 6. Constraints and Scope
-
-This milestone deliberately avoids requiring a paid external LLM API. The application is designed to run locally using open-source libraries and a small test dataset.
-
-The current milestone focuses on bug submission, historical defect ingestion, data processing, embedding generation, vector indexing and semantic retrieval.
-
-Advanced multi-agent orchestration, root-cause reasoning and automated remediation assistance are planned for subsequent milestones.
+Dependency versions live in [requirements.txt](../backend/requirements.txt) and [package-lock.json](../frontend/package-lock.json). The captured run used Python 3.12, Node 22.21, CPU Ollama and an existing cached embedding model. The Python dependency file pins direct dependencies, not every transitive wheel.

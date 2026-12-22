@@ -1,0 +1,62 @@
+[
+  {
+    "model": "llama3.2:3b",
+    "attempt": 1,
+    "tokens": 6,
+    "valid": true,
+    "load_duration_ms": 5757.11,
+    "prompt_eval_duration_ms": 591.78,
+    "eval_duration_ms": 372.1,
+    "total_duration_ms": 6744.03
+  },
+  {
+    "model": "llama3.2:3b",
+    "attempt": 2,
+    "tokens": 6,
+    "valid": true,
+    "load_duration_ms": 28.19,
+    "prompt_eval_duration_ms": 76.13,
+    "eval_duration_ms": 366.2,
+    "total_duration_ms": 477.7
+  },
+  {
+    "model": "qwen2.5-coder:7b",
+    "attempt": 1,
+    "tokens": 6,
+    "valid": true,
+    "load_duration_ms": 14864.45,
+    "prompt_eval_duration_ms": 1295.11,
+    "eval_duration_ms": 804.53,
+    "total_duration_ms": 16973.05
+  },
+  {
+    "model": "qwen2.5-coder:7b",
+    "attempt": 2,
+    "tokens": 6,
+    "valid": true,
+    "load_duration_ms": 14.22,
+    "prompt_eval_duration_ms": 163.25,
+    "eval_duration_ms": 787.34,
+    "total_duration_ms": 972.66
+  },
+  {
+    "model": "qwen2.5-coder-claude:7b",
+    "attempt": 1,
+    "tokens": 6,
+    "valid": true,
+    "load_duration_ms": 11635.34,
+    "prompt_eval_duration_ms": 1495.84,
+    "eval_duration_ms": 913.77,
+    "total_duration_ms": 14054.78
+  },
+  {
+    "model": "qwen2.5-coder-claude:7b",
+    "attempt": 2,
+    "tokens": 6,
+    "valid": true,
+    "load_duration_ms": 16.27,
+    "prompt_eval_duration_ms": 173.83,
+    "eval_duration_ms": 876.72,
+    "total_duration_ms": 1074.8
+  }
+]

@@ -1,0 +1,139 @@
+.architecture-page {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a' x2='0' y2='1'%3E%3Cstop stop-color='%237f7aff' stop-opacity='.32'/%3E%3Cstop offset='1' stop-color='%23afaaff' stop-opacity='.08'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M0 68C191-8 234 115 421 111H0Z' fill='url(%23a)'/%3E%3Cpath d='M750 100C808 49 877 101 938 69S1050 16 1200 66V100Z' fill='url(%23a)'/%3E%3Cpath fill='%238cacff' opacity='.2' d='M1020 100Q1110 74 1200 0V100Z'/%3E%3C/svg%3E") center bottom / 100% clamp(66px, 6vw, 146px) no-repeat,
+    radial-gradient(ellipse at 85% 5%, #e1e5ffba, transparent 50%),
+    radial-gradient(ellipse at 44% 88%, #dce8ff96, transparent 62%),
+    linear-gradient(125deg, #f5f6ff, #eaf0ff);
+}
+.architecture-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.95em;
+  height: 3.75em;
+  border-radius: 1.05em;
+  color: #4f3ae9;
+  background: linear-gradient(135deg, #e5dfff, #d0d1ff);
+  box-shadow: 0 .36em .76em #352e9310;
+}
+.architecture-icon svg { width: 58%; height: 58%; stroke-width: 2.2; }
+.architecture-overview {
+  padding: 1.35em 1.7em 2em;
+  background: linear-gradient(110deg, #ffffffac, #ffffff7d);
+  border: 1px solid #ffffffdb;
+  border-radius: 1.6em;
+  box-shadow: 0 1em 2.5em #485fc61a, 0 1px 6px #435ed017;
+}
+.architecture-overview :is(ul, p, h2, h3) { margin: 0; padding: 0; }
+.architecture-overview ul { list-style: none; }
+.architecture-banner {
+  padding: 1em 1.1em 1.38em;
+  border-radius: 1.3em;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 160' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='a'%3E%3Cstop stop-color='%23bdcfff' stop-opacity='0'/%3E%3Cstop offset='1' stop-color='%23807bff' stop-opacity='.38'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23a)' d='M0 0H455C345 17 350 117 0 109Z'/%3E%3Cpath fill='url(%23a)' d='M85 151C370 152 425 55 600 44V0H0Z'/%3E%3C/svg%3E") right center / 35% 100% no-repeat,
+    linear-gradient(105deg, #f4f5ff, #f4f7ff60 70%, #dadfff96);
+}
+.architecture-banner span, .architecture-node div > span {
+  color: #4027dc;
+  font-weight: 750;
+  text-transform: uppercase;
+  font-size: .9em;
+  letter-spacing: .055em;
+}
+.architecture-banner h2 { font-size: 2.04em; line-height: 1.2; letter-spacing: -.035em; margin: .09em 0; }
+.architecture-banner p { color: var(--system-copy); font-size: 1.06em; }
+.architecture-overview .architecture-components {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1em;
+  margin-block: .8em 2.55em;
+}
+.architecture-node, .architecture-layers article {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.6em;
+  padding: 1.15em 1.45em;
+  border: 1px solid #bdcaf9;
+  border-radius: 1.15em;
+  background: linear-gradient(135deg, #fffaff48, #eef3ffaf);
+  box-shadow: inset 0 0 0 1px #ffffffcf, 0 .5em 1em #2a479916;
+}
+.architecture-node div > span { display: block; color: #1c2e85; font-size: .78em; letter-spacing: .015em; }
+.architecture-node strong { display: block; font-size: 1.3em; letter-spacing: -.03em; margin: .4em 0 .18em; }
+.architecture-node p { color: var(--system-copy); font-size: .97em; }
+.architecture-purple {
+  border: 2px solid transparent;
+  background: linear-gradient(120deg, #f0edff, #e4dfff) padding-box, linear-gradient(45deg, #3655eb, #7326ff) border-box;
+  box-shadow: 0 .5em 1.1em #472ba71c;
+}
+.architecture-purple .architecture-icon { color: #3f2ae7; background: linear-gradient(140deg, #dbd2ff, #c5baff); }
+.architecture-indigo .architecture-icon { color: #4b60f0; background: linear-gradient(145deg, #ebeeff, #d6deff); }
+.architecture-layers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.35em; }
+.architecture-layers article {
+  background: linear-gradient(140deg, #fffdfdd6, #f6f5ffb8);
+  border-color: #cdd1f3;
+  padding: .95em 1.6em 1.45em;
+  gap: 1.5em;
+}
+.architecture-layers article:nth-child(odd) .architecture-icon { color: #702ce2; background: linear-gradient(140deg, #f0e8ff, #d9cdff); }
+.architecture-blue .architecture-icon, .architecture-layers article:nth-child(even) .architecture-icon {
+  color: #0579ed;
+  background: linear-gradient(145deg, #e6f0ff, #bddeff);
+}
+.architecture-layers h3 { font-size: 1.42em; line-height: 1.22; letter-spacing: -.028em; margin: .45em 0 .68em; }
+.architecture-layers ul { display: grid; gap: .36em; font-size: .97em; }
+.architecture-layers li { position: relative; padding-left: 1.65em; }
+.architecture-layers li::before {
+  position: absolute;
+  top: .36em;
+  left: .06em;
+  width: .65em;
+  height: .65em;
+  content: "";
+  border-radius: 50%;
+  background: linear-gradient(150deg, #ac86ff, #6839f0);
+}
+.architecture-layers article:nth-child(even) li::before { background: linear-gradient(150deg, #8eb4ff, #4759f8); }
+
+@container (max-width: 1300px) {
+  .architecture-overview { padding: 1.2em; }
+  .architecture-node, .architecture-layers article { gap: .95em; padding: 1em; }
+  .architecture-node strong { font-size: 1.2em; }
+  .architecture-icon { width: 3.35em; height: 3.25em; }
+  .architecture-overview .architecture-components { margin-bottom: 1.5em; }
+  .architecture-layers { gap: 1em; }
+  .architecture-layers h3 { font-size: 1.28em; }
+  .architecture-layers li { padding-left: 1.3em; }
+}
+@container (max-width: 1140px) {
+  .architecture-node { padding: 1em .65em; gap: .6em; }
+  .architecture-node .architecture-icon { width: 2.85em; height: 2.8em; border-radius: .75em; }
+  .architecture-node strong { font-size: 1.12em; }
+  .architecture-node p { font-size: .9em; }
+}
+@container (max-width: 970px) {
+  .architecture-overview .architecture-components { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .architecture-node { padding: 1.2em; gap: 1em; }
+  .architecture-node .architecture-icon { width: 3.45em; height: 3.35em; }
+  .architecture-node strong { font-size: 1.2em; }
+  .architecture-node p { font-size: .98em; }
+  .architecture-layers article { display: block; position: relative; }
+  .architecture-layers .architecture-icon { position: absolute; }
+  .architecture-layers h3 { display: flex; align-items: center; min-height: 2.65em; padding-left: 3.25em; margin-top: 0; }
+}
+@container (max-width: 740px) {
+  .architecture-banner h2 { font-size: 1.75em; }
+  .architecture-layers { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 620px) {
+  .architecture-overview { padding: .85em; }
+  .architecture-overview .architecture-components { grid-template-columns: minmax(0, 1fr); gap: .7em; }
+  .architecture-node { padding: .95em 1.15em; gap: 1.25em; align-items: center; }
+  .architecture-node strong { margin-block: .18em; }
+  .architecture-banner { padding: 1em; }
+  .architecture-banner p { font-size: 1em; }
+  .architecture-layers ul { gap: .6em; line-height: 1.48; font-size: 1em; }
+}
+@container (max-width: 410px) {
+  .architecture-layers h3 { font-size: 1.18em; }
+}

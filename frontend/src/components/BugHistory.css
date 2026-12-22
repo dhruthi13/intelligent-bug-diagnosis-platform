@@ -1,0 +1,114 @@
+.bh {
+  container-type: inline-size;
+  color: #20295e;
+  background: #fff;
+  padding: clamp(12px, 1.5vw, 24px);
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 16px #263f8708;
+}
+.bh :is(h2,h3,p,pre) { margin: 0; }
+.bh h2 { font-size: 24px; letter-spacing: -.6px; line-height: 1.3; color: #111759; }
+.bh h3 { color: #152071; font-size: 15px; line-height: 1.35; }
+.bh .blue { --ink: #265cff; --wash: #edf3ff; --edge: #dae4ff; }
+.bh .violet { --ink: #7440ff; --wash: #f2edff; --edge: #e6dcff; }
+.bh .green { --ink: #00994a; --wash: #e3f9ed; --edge: #c9efdf; }
+.bh .orange { --ink: #ff8000; --wash: #fff5e9; }
+.bh .red { --ink: #dd2539; --wash: #ffe7ea; --edge: #ffe0e6; }
+.bh-symbol {
+  display: inline-grid; place-items: center;
+  flex: none; border-radius: 50%; width: 36px; height: 36px;
+  background: var(--wash); color: var(--ink);
+}
+.bh-symbol svg { stroke-width: 2.3; }
+.bh-header, .bh-toggle, .bh-metric, .bh-panel header, .bh article footer {
+  display: flex; align-items: center; gap: 14px;
+}
+.bh-header > div, .bh-toggle > span:nth-child(2), .bh article footer span { flex: 1; min-width: 0; }
+.bh-header .bh-symbol { width: 56px; height: 56px; color: #4b3aff; }
+.bh-header .bh-symbol svg { width: 27px; height: 27px; }
+.bh-tools {
+  display: grid; grid-template-columns: minmax(180px, 1fr) repeat(3,minmax(115px,11%)) minmax(144px,13%);
+  gap: 12px; margin: 16px 0 18px;
+}
+.bh-tools label, .bh-tools select {
+  background: #fbfbff; border: 1px solid #d3daf5; height: 40px;
+  padding: 0 11px; border-radius: 9px; color: #24316b; font: inherit; min-width: 0;
+}
+.bh-tools label { display: flex; align-items: center; gap: 10px; color: #606ba5; }
+.bh-tools input { background: transparent; border: none; font: inherit; color: #192465; min-width: 0; flex: 1; outline: none; }
+.bh-tools input::placeholder { color: #475589; }
+.bh-tools label:focus-within, .bh button:focus-visible, .bh select:focus-visible { outline: 2px solid #475aff; outline-offset: 2px; }
+.bh article + article { margin-top: 14px; }
+.bh-toggle {
+  scroll-margin-top: 100px;
+  width: 100%; text-align: left; padding: 10px 16px 10px 12px;
+  border: 1px solid #dbe3ff; background: #f1f4ff; border-radius: 11px;
+  cursor: pointer; font: inherit; color: #26357c;
+}
+.bh-toggle:hover { background: #e9eeff; }
+.bh-toggle strong { font-size: 16px; color: #101959; }
+.bh-toggle small { display: block; font-size: 13px; margin-top: 2px; }
+.bh-toggle .bh-symbol, .bh-metric .bh-symbol { width: 48px; height: 48px; }
+.bh-toggle .bh-symbol { background: #e1e7ff; }
+.bh-toggle .bh-symbol svg, .bh-metric svg { width: 23px; height: 23px; }
+.bh-toggle[aria-expanded=false] > svg { transform: rotate(-90deg); }
+.bh .severity-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 5px 11px; }
+.bh .severity-high { background: #ffe5d9; color: #922e16; }
+.bh-metrics, .bh-columns, .bh-columns > div { display: grid; gap: 12px; }
+.bh-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); margin: 12px 0 18px; }
+.bh-metric {
+  padding: 9px 14px; border-radius: 11px; border: 1px solid var(--edge);
+  background: linear-gradient(110deg,white,var(--wash) 250%); font-size: 12px;
+}
+.bh-metric strong { display: block; font-size: 18px; color: #0d164a; margin-top: 2px; }
+.bh-metric.red strong { color: #d51d30; }
+.bh-columns { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.bh-columns > div { gap: 10px; min-width: 0; grid-template-columns: minmax(0,1fr); }
+.bh-panel {
+  display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 10px;
+  padding: 9px 15px 14px 10px; border: 1px solid #e0e6fb; border-radius: 12px;
+  box-shadow: 0 2px 6px #263f870d; background: #fff;
+}
+.bh-panel header { min-height: 36px; justify-content: space-between; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+.bh-panel p + p, .bh-panel p + b { margin-top: 5px; }
+.bh-panel b { font-weight: 600; margin-right: 4px; }
+.bh-panel p + b { display: block; }
+.bh-log, .bh-snippet pre { font: 12px/1.6 Consolas, monospace; }
+.bh-evidence { background: #f3fcf8; border-color: #bfefde; }
+.bh-evidence header { border-bottom: 1px solid #def1ea; padding-bottom: 5px; }
+.bh-score { float: right; text-align: center; margin: 2px 0 8px 10px; padding: 8px 12px; color: #04783a; background: #dbfae9; border-radius: 13px; font-size: 12px; }
+.bh-score strong { display: block; font-size: 14px; }
+.bh article button:not(.bh-toggle) {
+  display: inline-flex; gap: 5px; align-items: center; border: none; background: transparent;
+  color: #224dd8; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; padding: 5px;
+}
+.bh article button:not(.bh-toggle):hover { text-decoration: underline; }
+.bh-snippet { position: relative; margin-top: 5px; }
+.bh-snippet pre { background: #f3f5fc; padding: 12px 36px 12px 14px; max-height: 220px; overflow: auto; border-radius: 10px; white-space: pre-wrap; }
+.bh-snippet button { position: absolute; right: 6px; top: 5px; }
+.bh-snippet button span { background: #f3f5fc; }
+.bh article footer { font-size: 12px; color: #54608a; padding: 6px 8px 0; gap: 8px; }
+.bh article footer button:last-child { color: #ba3149; }
+@container (max-width: 830px) {
+  .bh-tools { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .bh-tools label { grid-column: 1/-1; }
+  .bh-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .bh-columns { grid-template-columns: minmax(0,1fr); }
+}
+@container (max-width: 560px) {
+  .bh-tools { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .bh-header { flex-wrap: wrap; gap: 8px; }
+  .bh-header .bh-symbol, .bh-toggle .bh-symbol, .bh-metric .bh-symbol { width: 32px; height: 32px; }
+  .bh-header h2 { font-size: 20px; }
+  .bh-header p, .bh-toggle small { font-size: 11px; }
+  .bh-toggle { gap: 6px; padding: 10px 7px; }
+  .bh-toggle .bh-symbol, .bh .severity-badge svg { display: none; }
+  .bh-metric { gap: 6px; padding: 8px; flex-wrap: wrap; }
+  .bh-metric strong, .bh-toggle strong { font-size: 14px; }
+  .bh-panel { grid-template-columns: 28px minmax(0,1fr); padding: 8px; gap: 6px; }
+  .bh-panel .bh-symbol { width: 28px; height: 28px; }
+  .bh article footer { flex-wrap: wrap; }
+}

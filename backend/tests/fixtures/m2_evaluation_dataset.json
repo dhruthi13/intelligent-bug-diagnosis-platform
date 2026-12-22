@@ -1,0 +1,306 @@
+[
+  {
+    "id": "EVAL-01",
+    "language": "Python",
+    "title": "Login fails after password reset",
+    "description": "Users cannot login after resetting their password because session token validation fails for all users.",
+    "component": "General",
+    "error_logs": "2026-12-09 10:15:00 ERROR AuthenticationError: Invalid session token",
+    "stack_trace": "Traceback (most recent call last):\n  File \"/app/routes/login.py\", line 14, in login_handler\n    return authenticate(token)\n  File \"/app/services/auth.py\", line 28, in authenticate\n    raise AuthenticationError(\"Invalid session token\")",
+    "expected": {
+      "severity": "critical",
+      "priority": "urgent",
+      "component": "Authentication",
+      "exception_type": "AuthenticationError",
+      "file_name": "login.py",
+      "method_name": "login_handler",
+      "line_number": 14,
+      "code_path": ["login_handler", "authenticate"]
+    }
+  },
+  {
+    "id": "EVAL-02",
+    "language": "Java",
+    "title": "Database connection pool exhausted under load",
+    "description": "The database pool is exhausted and causes a deadlock across worker threads.",
+    "component": "General",
+    "error_logs": "Caused by: java.sql.SQLException: Connection pool exhausted",
+    "stack_trace": "at com.app.db.PoolManager.acquire(PoolManager.java:84)\n\tat com.app.service.OrderService.saveOrder(OrderService.java:42)",
+    "expected": {
+      "severity": "critical",
+      "priority": "urgent",
+      "component": "Database",
+      "exception_type": "SQLException",
+      "file_name": "PoolManager.java",
+      "method_name": "acquire",
+      "line_number": 84,
+      "code_path": ["acquire", "saveOrder"]
+    }
+  },
+  {
+    "id": "EVAL-03",
+    "language": "JavaScript",
+    "title": "Dashboard crashes when user profile is null",
+    "description": "The dashboard page crashes with a TypeError when loading an uninitialized user record.",
+    "component": "General",
+    "error_logs": "TypeError: Cannot read properties of null (reading 'name')",
+    "stack_trace": "at renderProfile (/app/src/components/profile.js:42:15)\n    at loadDashboard (/app/src/pages/dashboard.js:19:5)",
+    "expected": {
+      "severity": "high",
+      "priority": "high",
+      "component": "Frontend",
+      "exception_type": "TypeError",
+      "file_name": "profile.js",
+      "method_name": "renderProfile",
+      "line_number": 42,
+      "code_path": ["renderProfile", "loadDashboard"]
+    }
+  },
+  {
+    "id": "EVAL-04",
+    "language": "TypeScript",
+    "title": "API request fails with unhandled promise rejection",
+    "description": "An API endpoint crashes when downstream fetch fails without catch handling.",
+    "component": "API",
+    "error_logs": "UnhandledPromiseRejection: upstream request failed",
+    "stack_trace": "at async fetchOrders (/app/src/api/orders.ts:31:11)\n    at async handler (/app/src/api/router.ts:12:5)",
+    "expected": {
+      "severity": "high",
+      "priority": "high",
+      "component": "API",
+      "exception_type": "UnhandledPromiseRejection",
+      "file_name": "orders.ts",
+      "method_name": "async fetchOrders",
+      "line_number": 31,
+      "code_path": ["async fetchOrders", "async handler"]
+    }
+  },
+  {
+    "id": "EVAL-05",
+    "language": "C#",
+    "title": "Checkout invoice calculation throws NullReferenceException",
+    "description": "Payment checkout fails when billing address object is null during invoice generation.",
+    "component": "Payment",
+    "error_logs": "System.NullReferenceException: Object reference not set to an instance of an object",
+    "stack_trace": "at Billing.InvoiceBuilder.Build(Order order) in C:\\src\\Billing\\InvoiceBuilder.cs:line 67\n   at Billing.CheckoutController.Submit() in C:\\src\\Billing\\CheckoutController.cs:line 24",
+    "expected": {
+      "severity": "high",
+      "priority": "urgent",
+      "component": "Payment",
+      "exception_type": "NullReferenceException",
+      "file_name": "InvoiceBuilder.cs",
+      "method_name": "Build",
+      "line_number": 67,
+      "code_path": ["Build", "Submit"]
+    }
+  },
+  {
+    "id": "EVAL-06",
+    "language": "Go",
+    "title": "File upload worker panics on empty stream",
+    "description": "File upload multipart handler crashes with a nil pointer dereference when chunk slice is empty.",
+    "component": "File Upload",
+    "error_logs": "panic: runtime error: invalid memory address or nil pointer dereference",
+    "stack_trace": "main.handleUpload(0x0)\n\t/app/cmd/upload/main.go:53 +0x120",
+    "expected": {
+      "severity": "high",
+      "priority": "high",
+      "component": "File Upload",
+      "exception_type": "Panic",
+      "file_name": "main.go",
+      "method_name": null,
+      "line_number": 53,
+      "code_path": ["handleUpload"]
+    }
+  },
+  {
+    "id": "EVAL-07",
+    "language": "C++",
+    "title": "Build parser segfaults on malformed header",
+    "description": "The build runner crashes with segmentation fault when parsing workspace headers.",
+    "component": "Build System",
+    "error_logs": "Segmentation fault (core dumped)",
+    "stack_trace": "src/parser.cpp:118: null dereference in parseHeader",
+    "expected": {
+      "severity": "high",
+      "priority": "medium",
+      "component": "Build System",
+      "exception_type": "SegmentationFault",
+      "file_name": "parser.cpp",
+      "method_name": null,
+      "line_number": 118,
+      "code_path": null
+    }
+  },
+  {
+    "id": "EVAL-08",
+    "language": "SQL",
+    "title": "Database query syntax error on report export",
+    "description": "SQL query fails when exporting filtered database records.",
+    "component": "Database",
+    "error_logs": "SQLSTATE[42000]: Syntax error or access violation near ORDER BY",
+    "stack_trace": "",
+    "expected": {
+      "severity": "high",
+      "priority": "high",
+      "component": "Database",
+      "exception_type": "SQLSTATE[42000]",
+      "file_name": null,
+      "method_name": null,
+      "line_number": null,
+      "code_path": null
+    }
+  },
+  {
+    "id": "EVAL-09",
+    "language": "Python",
+    "title": "Minor label typo on settings page",
+    "description": "A cosmetic typo appears in the tooltip label on the user settings screen.",
+    "component": "General",
+    "error_logs": "",
+    "stack_trace": "",
+    "expected": {
+      "severity": "low",
+      "priority": "low",
+      "component": "Frontend",
+      "exception_type": null,
+      "file_name": null,
+      "method_name": null,
+      "line_number": null,
+      "code_path": null
+    }
+  },
+  {
+    "id": "EVAL-10",
+    "language": "Python",
+    "title": "Production outage from data corruption",
+    "description": "Production outage causes data corruption during concurrent writes for all users.",
+    "component": "Database",
+    "error_logs": "RuntimeError: checksum mismatch detected",
+    "stack_trace": "  File \"/app/storage/writer.py\", line 91, in commit_batch",
+    "expected": {
+      "severity": "critical",
+      "priority": "urgent",
+      "component": "Database",
+      "exception_type": "RuntimeError",
+      "file_name": "writer.py",
+      "method_name": "commit_batch",
+      "line_number": 91,
+      "code_path": ["commit_batch"]
+    }
+  },
+  {
+    "id": "EVAL-11",
+    "language": "Java",
+    "title": "HTTP client retries timeout despite successful response",
+    "description": "The HTTP client retries requests even when a server returns a successful response due to a race condition in the request completion handler.",
+    "component": "Retry Logic",
+    "error_logs": "TimeoutException: request exceeded max retries",
+    "stack_trace": "at RetryHandler.execute()\n at HttpClient.send()",
+    "expected": {
+      "severity": "medium",
+      "priority": "high",
+      "component": "Retry Logic",
+      "exception_type": "TimeoutException",
+      "file_name": null,
+      "method_name": "execute",
+      "line_number": null,
+      "code_path": ["execute", "send"]
+    }
+  },
+  {
+    "id": "EVAL-12",
+    "language": "Java",
+    "title": "Build workspace fails on non-ASCII project path",
+    "description": "The build runner fails when a workspace path contains non-ASCII characters. A null pointer occurs while normalizing the project path.",
+    "component": "Build System",
+    "error_logs": "NullPointerException: builderPath is null",
+    "stack_trace": "at BuildRunner.normalizePath()\n at WorkspaceBuilder.start()",
+    "expected": {
+      "severity": "high",
+      "priority": "medium",
+      "component": "Build System",
+      "exception_type": "NullPointerException",
+      "file_name": null,
+      "method_name": "normalizePath",
+      "line_number": null,
+      "code_path": ["normalizePath", "start"]
+    }
+  },
+  {
+    "id": "EVAL-13",
+    "language": "Python",
+    "title": "Autofill suggestions remain visible after form reset",
+    "description": "Form autofill suggestions do not clear after reset, leaving stale data visible in UI inputs.",
+    "component": "Form Inputs",
+    "error_logs": "StateWarning: stale completion cache",
+    "stack_trace": "at FormController.reset()\n at InputListener.onReset()",
+    "expected": {
+      "severity": "low",
+      "priority": "medium",
+      "component": "Form Inputs",
+      "exception_type": "StateWarning",
+      "file_name": null,
+      "method_name": "reset",
+      "line_number": null,
+      "code_path": ["reset", "onReset"]
+    }
+  },
+  {
+    "id": "EVAL-14",
+    "language": "Python",
+    "title": "Email notifications delayed intermittently",
+    "description": "Email alert notifications sometimes experience a slow delay during peak hours.",
+    "component": "General",
+    "error_logs": "",
+    "stack_trace": "",
+    "expected": {
+      "severity": "medium",
+      "priority": "medium",
+      "component": "Notifications",
+      "exception_type": null,
+      "file_name": null,
+      "method_name": null,
+      "line_number": null,
+      "code_path": null
+    }
+  },
+  {
+    "id": "EVAL-15",
+    "language": "Python",
+    "title": "Incomplete bug report",
+    "description": "Broken",
+    "component": "Unknown",
+    "error_logs": "",
+    "stack_trace": "",
+    "expected": {
+      "severity": null,
+      "priority": null,
+      "component": "General",
+      "exception_type": null,
+      "file_name": null,
+      "method_name": null,
+      "line_number": null,
+      "code_path": null
+    }
+  },
+  {
+    "id": "EVAL-16",
+    "language": "Python",
+    "title": "Malformed log text",
+    "description": "Customer reports an intermittent warning on form submission.",
+    "component": "Frontend",
+    "error_logs": "??? ### corrupted binary chunk ###",
+    "stack_trace": "",
+    "expected": {
+      "severity": "medium",
+      "priority": "medium",
+      "component": "Frontend",
+      "exception_type": null,
+      "file_name": null,
+      "method_name": null,
+      "line_number": null,
+      "code_path": null
+    }
+  }
+]

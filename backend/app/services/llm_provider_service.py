@@ -3,6 +3,7 @@ import time
 from typing import Any, Dict, Iterable, Optional
 
 import httpx
+from pathlib import Path
 
 
 PROVIDER_NAMES = ["gemini", "groq", "openai", "anthropic", "mistral", "ollama", "custom"]
@@ -18,6 +19,20 @@ ENV_KEYS = {
 class LlmProviderManager:
     def __init__(self) -> None:
         self._runtime: Dict[str, Dict[str, Any]] = {}
+        env_path = Path(__file__).resolve().parents[3] / ".env"
+        if env_path.exists():
+            try:
+                for line in env_path.read_text(encoding="utf-8").splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    key, value = line.split("=", 1)
+                    key = key.strip()
+                    value = value.strip().strip('"').strip("'")
+                    if key and value and key not in os.environ:
+                        os.environ[key] = value
+            except OSError:
+                pass
         ollama_base = os.getenv("OLLAMA_BASE_URL")
         ollama_model = os.getenv("OLLAMA_MODEL")
         if ollama_base or ollama_model:
@@ -50,6 +65,7 @@ class LlmProviderManager:
             config["base_url"] = str(payload["base_url"])
         if payload.get("model"):
             config["model"] = str(payload["model"])
+        config["tested"] = False
         self._runtime[provider] = config
         return self.status()[provider]
 
@@ -68,7 +84,7 @@ class LlmProviderManager:
                 "provider": provider,
                 "enabled": enabled,
                 "configured": configured,
-                "available": enabled and configured,
+                "available": enabled and configured and bool(config.get("tested")),
                 "model": config.get("model"),
                 "base_url": config.get("base_url") if provider in {"ollama", "custom"} else None,
             }
@@ -100,19 +116,24 @@ class LlmProviderAdapter:
 
     async def test_connection(self, provider: str, timeout: float = 15.0) -> Dict[str, Any]:
         status = self.manager.status().get(provider, {})
-        if not status.get("available"):
-            return {"provider": provider, "status": "unavailable", "message": "Provider is disabled or not configured.", "response_time_ms": 0}
+        if not status.get("enabled") or not status.get("configured"):
+            return {"provider": provider, "status": "unavailable", "message": "Enable the provider and save its configuration before testing.", "response_time_ms": 0}
         started = time.monotonic()
         prompt = "Reply with valid JSON only: {\"status\":\"ok\"}"
         try:
             result = await self.complete(provider, prompt, temperature=0.0, timeout=timeout)
             elapsed = round((time.monotonic() - started) * 1000)
-            if result.get("status") != "success":
-                raise RuntimeError(str(result.get("error")))
+            if result.get("status") != "success" or not (result.get("text") or "").strip():
+                self.manager._runtime.setdefault(provider, {})["tested"] = False
+                return {"provider": provider, "status": "failed", "message": result.get("error") or "Provider returned an empty response.", "response_time_ms": elapsed}
+            config = self.manager.get_config(provider)
+            config["tested"] = True
+            self.manager._runtime[provider] = config
             return {"provider": provider, "status": "connected", "message": "Connection completed successfully.", "response_time_ms": elapsed}
-        except Exception as exc:
+        except Exception:
+            self.manager._runtime.setdefault(provider, {})["tested"] = False
             elapsed = round((time.monotonic() - started) * 1000)
-            return {"provider": provider, "status": "failed", "message": str(exc), "response_time_ms": elapsed}
+            return {"provider": provider, "status": "failed", "message": "Provider connection failed. Check the saved settings.", "response_time_ms": elapsed}
 
     async def complete(
         self,
@@ -120,10 +141,13 @@ class LlmProviderAdapter:
         prompt: str,
         temperature: float = 0.2,
         timeout: float = 60.0,
+        *,
+        system: str = "",
+        schema: Optional[dict] = None,
     ) -> Dict[str, Any]:
         config = self.manager.get_config(provider)
         status = self.manager.status().get(provider, {})
-        if not status.get("available"):
+        if not status.get("enabled") or not status.get("configured"):
             return {"status": "unavailable", "provider": provider, "error": "Provider is disabled or not configured.", "response_time_ms": 0}
 
         started = time.monotonic()
@@ -151,7 +175,10 @@ class LlmProviderAdapter:
                 base_url = str(config.get("base_url") or "http://127.0.0.1:11434").rstrip("/")
                 model = config.get("model") or "llama3"
                 url = f"{base_url}/api/generate"
-                body = {"model": model, "prompt": prompt, "stream": False, "options": {"temperature": temperature}}
+                body = {"model": model, "prompt": prompt, "stream": False, "format": schema or "json",
+                        "keep_alive": "10m", "options": {"temperature": temperature}}
+                if system:
+                    body["system"] = system
             else:
                 model = config.get("model")
                 if provider == "groq":
@@ -175,16 +202,27 @@ class LlmProviderAdapter:
                 response = await client.post(url, headers=headers, json=body)
             elapsed = round((time.monotonic() - started) * 1000)
             if response.status_code >= 400:
-                detail = str(response.text or "")[:300]
+                detail = "Check the provider configuration and credentials."
+                if provider == "ollama" and response.status_code == 404:
+                    detail = "Check the Ollama URL and confirm that the selected model is installed."
                 return {"status": "failed", "provider": provider, "error": f"HTTP {response.status_code}: {detail}", "response_time_ms": elapsed}
-            text = self._response_text(provider, response.json())
+            data = response.json()
+            text = self._response_text(provider, data)
             return {
                 "status": "success",
                 "provider": provider,
                 "model": model if "model" in locals() else "local",
                 "text": text,
+                "output_tokens": data.get("eval_count"),
+                "prompt_tokens": data.get("prompt_eval_count"),
                 "response_time_ms": elapsed,
             }
         except Exception as exc:
             elapsed = round((time.monotonic() - started) * 1000)
-            return {"status": "failed", "provider": provider, "error": str(exc), "response_time_ms": elapsed}
+            if isinstance(exc, httpx.TimeoutException):
+                message = "Provider request timed out. Check model availability and retry."
+            elif isinstance(exc, httpx.ConnectError):
+                message = "Cannot connect to the provider. Check the base URL and that the service is running."
+            else:
+                message = "Provider request failed. Check the configuration and response format."
+            return {"status": "failed", "provider": provider, "error": message, "response_time_ms": elapsed}

@@ -15,6 +15,7 @@ class LogAnalysisAgent(BaseAgent):
         combined = "\n".join(part for part in [logs, stack_trace] if part)
         if not combined:
             return {
+                "status": "insufficient_evidence",
                 "exception_type": None,
                 "error_message": None,
                 "failure_point": {
@@ -25,17 +26,45 @@ class LogAnalysisAgent(BaseAgent):
                 },
                 "affected_code_path": [],
                 "confidence_score": 0.0,
+                "notes": "No error logs or stack trace were provided.",
             }
 
         exception_type = None
         error_message = None
         lines = [line.strip() for line in combined.splitlines() if line.strip()]
 
-        # Java / JavaScript / .NET style: "ExceptionName: message"
+        chains = [i for i, line in enumerate(lines) if line.startswith(("Caused by:", "Traceback ("))]
+        if chains and (len(chains) > 1 or lines[chains[-1]].startswith("Caused by:")):
+            lines = lines[chains[-1]:]
         for line in reversed(lines):
-            java_match = re.search(
-                r"(?:^|(?:Caused by:\s*))([A-Za-z_$][\w.$]*(?:Exception|Error|Throwable|Fault|Failure))(?::\s*(.+))?",
+            cleaned_line = re.sub(
+                r"^(?:\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?\]?\s+)?"
+                r"(?:\[?(?:ERROR|SEVERE|FATAL|CRITICAL|WARN(?:ING)?|INFO|DEBUG)\]?[:\s-]+)?",
+                "",
                 line,
+                flags=re.I,
+            ).strip()
+
+            if re.match(r"ERROR\s+\d+\s*\(", line):
+                cleaned_line = line
+            # Go panic: "panic: runtime error: index out of range" or "panic: nil pointer"
+            go_panic = re.match(r"^panic:\s*(.+)$", cleaned_line, re.I)
+            if go_panic:
+                exception_type = "Panic"
+                error_message = go_panic.group(1).strip() or None
+                break
+
+            # C/C++ signals: "Segmentation fault (core dumped)" or "SIGSEGV"
+            cpp_sig = re.search(r"\b(Segmentation fault|SIGSEGV|SIGABRT|Bus error|core dumped)\b", cleaned_line, re.I)
+            if cpp_sig:
+                exception_type = "SegmentationFault" if "seg" in cpp_sig.group(1).lower() else cpp_sig.group(1)
+                error_message = cleaned_line
+                break
+
+            # Java / JS / .NET / Python exception lines: "pkg.FooException: msg" or "Caused by: FooError: msg"
+            java_match = re.search(
+                r"(?:^|(?:Caused by:\s*))([A-Za-z_$][\w.$]*(?:Exception|Error|Throwable|Fault|Failure|Rejection|Warning))(?::\s*(.+))?$",
+                cleaned_line,
                 re.I,
             )
             if java_match:
@@ -43,9 +72,10 @@ class LogAnalysisAgent(BaseAgent):
                 error_message = (java_match.group(2) or "").strip() or None
                 break
 
+            # Database / SQL error patterns: "SQLSTATE[HY000]: ..." or "ERROR 1064 (42000): ..."
             db_match = re.search(
-                r"(?:([A-Za-z][A-Za-z0-9_]*(?:Error|Exception)|SQL(?:STATE)?\s*[A-Za-z0-9_-]*))(?::|\s+-)\s*(.+)",
-                line,
+                r"(?:([A-Za-z][A-Za-z0-9_]*(?:Error|Exception)|SQLSTATE\[[A-Za-z0-9_-]+\]|SQL\s+ERROR\s*\d+|ERROR\s+\d+\s*\([^)]+\)))(?::|\s+-)\s*(.+)",
+                cleaned_line,
                 re.I,
             )
             if db_match:
@@ -53,10 +83,10 @@ class LogAnalysisAgent(BaseAgent):
                 error_message = db_match.group(2).strip()
                 break
 
-        # Python style: "Module.ErrorName: message" or "ErrorName: message"
+        # Fallback Python style if not matched above
         if not exception_type:
             for line in reversed(lines):
-                py_match = re.search(r"(?:^|\s)([A-Za-z_][\w]*(?:Error|Exception))(?:\s*:\s*(.*))?$", line)
+                py_match = re.search(r"(?:^|\s)([A-Za-z_][\w]*(?:Error|Exception|Warning))(?:\s*:\s*(.*))?$", line)
                 if py_match:
                     exception_type = py_match.group(1)
                     error_message = (py_match.group(2) or "").strip() or None
@@ -64,9 +94,10 @@ class LogAnalysisAgent(BaseAgent):
 
         if not error_message:
             for line in lines:
-                if re.search(r"\b(error|exception|failed|failure|timeout|denied|exhausted)\b", line, re.I):
+                if re.search(r"\b(error|exception|failed|failure|timeout|denied|exhausted|panic|fault)\b", line, re.I):
                     cleaned = re.sub(
-                        r"^\s*(?:[A-Z0-9._-]+\s+)?(?:ERROR|SEVERE|FATAL|WARN(?:ING)?|INFO)?\s*[:\-]?\s*",
+                        r"^\s*(?:\[?\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:[.,]\d+)?Z?\]?\s*)?"
+                        r"(?:[A-Z0-9._-]+\s+)?(?:ERROR|SEVERE|FATAL|WARN(?:ING)?|INFO)?\s*[:\-]?\s*",
                         "",
                         line,
                         flags=re.I,
@@ -92,6 +123,19 @@ class LogAnalysisAgent(BaseAgent):
                 method_name = py_match.group(3)
                 break
 
+            # C# / .NET: "at Namespace.Class.Method(...) in C:\path\File.cs:line 42"
+            csharp_match = re.search(
+                r"at\s+([\w.$]+)\.([\w$<>]+)\([^)]*\)\s+in\s+(.+?):line\s+(\d+)",
+                line,
+            )
+            if csharp_match:
+                class_name = csharp_match.group(1)
+                method_name = csharp_match.group(2)
+                file_name = csharp_match.group(3).replace("\\", "/").split("/")[-1]
+                line_number = int(csharp_match.group(4))
+                break
+
+            # Java / Kotlin / Scala: "at com.app.AuthService.authenticate(AuthService.java:42)"
             java_match = re.search(r"at\s+(?:([\w.$]+)\.([\w$<>]+))\(([^:()]+(?:\.java|\.kt|\.scala)):(\d+)\)", line)
             if java_match:
                 class_name = java_match.group(1)
@@ -100,33 +144,58 @@ class LogAnalysisAgent(BaseAgent):
                 line_number = int(java_match.group(4))
                 break
 
-            node_match = re.search(r"at\s+(?:(.+?)\s+\()?([^()\s]+):(\d+):\d+\)?$", line)
+            # Node.js / JS / TS: "at fn (/app/users.js:42:15)" or "at /app/users.ts:18:9"
+            node_match = re.search(r"at\s+(?:(.+?)\s+\()?([^()\s]+\.(?:js|ts|mjs|cjs|jsx|tsx)):(\d+):\d+\)?$", line)
             if node_match:
                 method_name = node_match.group(1).strip() if node_match.group(1) else None
                 file_name = node_match.group(2).replace("\\", "/").split("/")[-1]
                 line_number = int(node_match.group(3))
                 break
 
-            generic_match = re.search(r"([A-Za-z_][\w./\\-]+\.(?:py|java|js|ts|cs|php|rb|go|kt))[:\(](\d+)", line)
+            # Go / C / C++ / generic file:line: "src/main.go:42" or "handler.cpp:88"
+            generic_match = re.search(r"([A-Za-z0-9_./\\-]+\.(?:py|java|js|ts|cs|php|rb|go|kt|c|cpp|cc|h|hpp|rs))[:\(](\d+)", line)
             if generic_match:
                 file_name = generic_match.group(1).replace("\\", "/").split("/")[-1]
                 line_number = int(generic_match.group(2))
+                native = re.search(r"(?:\bin\s+|^#\d+\s+)([\w:~]+)\s*\([^)]*\)\s+at\s+", line)
+                if native:
+                    method_name = native[1]
+                    code_path.append(method_name)
+                break
+
+            # Stack frame without file/line: "at ClassName.methodName()"
+            bare_frame = re.search(r"at\s+([\w.$]+)\.([\w$<>]+)\([^)]*\)", line)
+            if bare_frame and not method_name:
+                class_name = bare_frame.group(1)
+                method_name = bare_frame.group(2)
                 break
 
         for line in lines:
             py_method = re.search(r",\s+in\s+([A-Za-z_][\w]*)", line)
+            csharp_method = re.search(r"at\s+(?:[\w.$]+\.)+([\w$<>]+)\([^)]*\)\s+in\s+", line)
             java_method = re.search(r"at\s+(?:[\w.$]+\.)+([\w$<>]+)\(", line)
-            node_method = re.search(r"at\s+(?:(.+?)\s+\()?[^()\s]+:\d+:\d+\)?$", line)
+            node_method = re.search(r"at\s+(?:(.+?)\s+\()?[^()\s]+\.(?:js|ts|mjs|cjs|jsx|tsx):\d+:\d+\)?$", line)
+            go_method = (
+                re.search(r"^([A-Za-z_][\w./*-]+\.[A-Za-z_][\w*]*)\([^)]*\)\s*$", line)
+                if ".go:" in combined
+                else None
+            )
             method = None
             if py_method:
                 method = py_method.group(1)
+            elif csharp_method:
+                method = csharp_method.group(1)
             elif java_method:
                 method = java_method.group(1)
             elif node_method and node_method.group(1):
                 method = node_method.group(1).strip()
+            elif go_method and not line.lower().startswith("panic:"):
+                method = go_method.group(1).split(".")[-1]
             if method and method not in code_path:
                 code_path.append(method)
 
+        if file_name and file_name.endswith(".go") and code_path:
+            method_name = code_path[0]
         evidence = 0
         if exception_type:
             evidence += 1
@@ -140,12 +209,21 @@ class LogAnalysisAgent(BaseAgent):
             evidence += 1
         if code_path:
             evidence += 1
-        confidence = round(0.20 + evidence * 0.12, 2)
-        if combined and evidence == 0:
-            confidence = 0.20
+        confidence = round(evidence / 6, 2)
 
         confidence = min(confidence, 0.95)
+        if evidence == 0:
+            status = "insufficient_evidence"
+            notes = "Logs were provided, but no recognizable exception or stack frame pattern was extracted."
+        elif exception_type and (file_name or method_name or error_message):
+            status = "completed"
+            notes = "Exception and failure context extracted from supplied logs."
+        else:
+            status = "partial"
+            notes = "Partial diagnostic details extracted; some stack frame fields were unavailable."
+
         return {
+            "status": status,
             "exception_type": exception_type,
             "error_message": error_message,
             "failure_point": {
@@ -156,4 +234,5 @@ class LogAnalysisAgent(BaseAgent):
             },
             "affected_code_path": code_path,
             "confidence_score": confidence,
+            "notes": notes,
         }

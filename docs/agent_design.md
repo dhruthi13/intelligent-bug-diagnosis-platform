@@ -1,85 +1,13 @@
-# Agent Design
+# Agent implementation contracts
 
-## Goal
+The [runner](../backend/app/agents/agent_orchestrator.py) accepts report fields, optional historical results and allowed submitted IDs. The five agents use deterministic Python. No hidden language-model prompt is involved. The caller provides triage and log findings to both inference stages, then all four findings to remediation. Structured arrays are checked before downstream use. Failed agents receive fallback fields, an error entry and zero confidence. Pipeline execution and adequacy of evidence are separate.
 
-The project organizes defect diagnosis into five modular agent responsibilities. These agents form the conceptual base for future autonomous workflows.
+|Agent and file in backend/app/agents|Inputs and processing|Output and confidence|Limit|
+|---|---|---|---|
+|Triage, triage_agent.py|Title, description, behavior, technical text, reported labels. Match impact indicators, adjust priority for urgency or limited scope, use word boundaries and a report-API arithmetic conflict check.|severity, priority, affected_component, reported labels, reasoning and confidence_score. The score combines impact and component clues with completeness, capped for short reports.|A reported specific component usually wins. Presentation-only wording can lower impact. Native crash signals raise it even in log-only reports.|
+|Log, log_analysis_agent.py|Logs and trace. Recognize last error, chain boundary and first supported frame. Extract an ordered path from recognized method frames.|exception_type, error_message, failure_point with file_name, class_name, method_name, line_number, affected_code_path, status, notes and confidence. Score counts exception, message, file, method, line and path, divided by six and capped at .95.|First frame is not necessarily the throw site. Missing fields remain null. No claim of complete parsing of every debugger dialect.|
+|Root cause, root_cause_agent.py|Triage, logs, text, Python division AST and compatible historical matches. Prefer an explicit failure family over unrelated terms. A literal zero divisor can supply direct evidence.|Ranked root_cause_hypotheses, explanation, reasoning, historical_bug_ids and supporting_evidence. Scores use six indicators including exception, message, line, denominator, recognized signal and compatible history with smoothing. The maximum is the report score.|A named divisor is a clue, not proof of its runtime value. The detector cannot model arbitrary control flow.|
+|Duplicate, duplicate_detection_agent.py|Rank permitted matches using cosine, technical compatibility, component, ID and [title corroboration](rag_architecture.md). Exclude self.|duplicate_status, is_duplicate, matching_bugs, similarity_score, historical_resolution and explanation. Confidence restates the strongest score.|A small score is weak evidence of a duplicate. It is not confidence that no prior bug exists.|
+|Remediation, remediation_agent.py|Uses all four upstream findings, failure location, contract and compatible resolutions. Rules distinguish arithmetic, pool, missing object, session, dictionary, bounds, callback defaults, mutating lookups and iterator sizes. Uncertain cases get investigative guidance.|recommendations with implementation_guidance, validation_steps, evidence_type, supporting_historical_bugs, confidence_score and explanation. Specific advice inherits cause support. Historical advice carries the similarity of its source. The summary uses the strongest recommendation.|A proposed action is not an applied fix. Repeating expected behavior does not prove implementation correctness.|
 
-## 1. TRIAGE AGENT
-
-Responsibilities:
-
-- classify bug reports by type
-- identify likely defect category
-- determine severity and priority
-- extract important information from the description and logs
-
-## 2. LOG ANALYSIS AGENT
-
-Responsibilities:
-
-- parse logs and stack traces
-- identify the exception type and failing component
-- highlight the most relevant error lines
-- extract contextual evidence from uploaded artifacts
-
-## 3. ROOT CAUSE AGENT
-
-Responsibilities:
-
-- compare the new bug with similar historical cases
-- examine the relationships between logs, stack traces, and component data
-- suggest probable root cause patterns
-
-## 4. DUPLICATE DETECTION AGENT
-
-Responsibilities:
-
-- retrieve matching historical issues using semantic similarity
-- compare titles, descriptions, logs, and metadata
-- flag likely duplicates before new work begins
-
-## 5. REMEDIATION AGENT
-
-Responsibilities:
-
-- inspect similar historical resolutions
-- propose likely fixes
-- explain why a previous fix may be relevant
-- provide a recommendation with rationale
-
-## Current milestone scope
-
-Milestone 2 implements the Triage Agent and Log Analysis Agent. Their deterministic, local-first logic is orchestrated whenever a bug is submitted or uploaded. The orchestrator executes agents independently and reports `completed`, `partial`, or `failed` status.
-
-### Triage Agent
-
-The triage agent combines keyword evidence, report completeness, and optional submitted component metadata. It returns severity, priority, affected component, confidence, and reasoning. Confidence is derived from matched evidence and available report fields rather than invented values.
-
-### Log Analysis Agent
-
-The log agent parses Python, Java, JavaScript/Node, and generic text formats. It extracts exception types, messages, file and method locations, line numbers, class names where supported, and probable code-path methods. Missing values remain `null` or empty lists.
-
-## Milestone 3 implementation
-
-Milestone 3 adds three evidence-aware local agents:
-
-### Root Cause Agent
-- Searches the existing historical ChromaDB collection through `HistoricalBugRAG`.
-- Combines deterministic symptom rules with retrieved historical evidence.
-- Returns hypotheses, per-hypothesis confidence, supporting evidence, historical bug IDs, and an explicit insufficient-evidence status.
-- Keeps retrieved evidence, agent reasoning, and inferred hypotheses separate in its structured output.
-
-### Duplicate Detection Agent
-- Searches both historical records and the submitted-bug collection.
-- Ranks matches from the existing Sentence Transformers embeddings and ChromaDB.
-- Uses configurable likely-duplicate and related-issue thresholds.
-- Classifies results as `Likely Duplicate`, `Related Issue`, or `New / No Significant Match`.
-- The new submitted-bug collection prevents a previously submitted report from being classified by its own ID.
-
-### Remediation Agent
-- Uses triage, log, root-cause, duplicate, and historical-resolution inputs.
-- Generates historical-evidence, agent-generated, or general-best-practice recommendations.
-- Includes implementation guidance, supporting bug IDs, confidence, and validation steps.
-- Never claims that a fix was applied or verified.
-
-The agents are orchestrated independently. Retrieval and individual agent failures are recorded in `agent_failures`, while successful upstream outputs remain available. No external or paid LLM is used; the implementation is deterministic and local-first.
+Confidence values are heuristic evidence indicators, not estimated probabilities of correctness. A pipeline can finish with a partial or insufficient-evidence agent. Validate the reasoning and cited prior IDs before acting. See [the benchmark methodology](TESTING_METHODOLOGY.md), [results](m4_test_results.md) and [thresholds](rag_architecture.md).

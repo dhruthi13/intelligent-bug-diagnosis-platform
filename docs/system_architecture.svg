@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1360" viewBox="0 0 1800 1360" role="img" aria-labelledby="title description">
   <title id="title">Intelligent Bug Diagnosis Platform — Implemented System Architecture</title>
-  <desc id="description">Verified React and FastAPI architecture showing bug submission with triage and log analysis persisted to SQLite, plus separate historical dataset ingestion and semantic retrieval using Sentence Transformers and ChromaDB.</desc>
+  <desc id="description">Verified React and FastAPI architecture showing M1-M4 workflows, chunked historical ingestion, M2/M3 diagnosis agents, SQLite persistence, ChromaDB retrieval, analytics, knowledge-base growth, authentication, code-fix generation and provider council services.</desc>
   <defs>
     <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
       <path d="M0 0 10 5 0 10Z" fill="#3868b6"/>
@@ -301,6 +301,6 @@
   <path d="M1736 904h36V292H1087v19" class="flow-dashed"/>
   <text x="1759" y="635" transform="rotate(-90 1759 635)" text-anchor="middle" class="tiny">search results to FastAPI route</text>
 
-  <text x="50" y="1312" class="tiny">Verified from backend/app/main.py, services/bug_service.py, services/rag_service.py, services/bugzilla_collector.py, agents/agent_orchestrator.py, agents/triage_agent.py, agents/log_analysis_agent.py, models/bug.py, schemas/bug.py and frontend/src/App.jsx.</text>
-  <text x="50" y="1331" class="tiny">No retrieval-to-agent evidence edge, separate text chunking, or LLM-generated diagnosis is implemented in these workflows.</text>
+  <text x="50" y="1312" class="tiny">Verified from backend/app/main.py, agents, RAG and analytics services, SQLite models, provider adapters, authentication services and frontend/src/App.jsx.</text>
+  <text x="50" y="1331" class="tiny">M1 uses chunked ChromaDB records; M2/M3 remain local deterministic/RAG workflows; external LLM providers require explicit configuration and connection testing.</text>
 </svg>

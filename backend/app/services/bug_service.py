@@ -18,7 +18,7 @@ def validate_bug_payload(payload: BugCreate) -> None:
         raise ValueError("Bug description is required.")
 
 
-def create_bug_record(db: Session, payload: BugCreate) -> BugReport:
+def create_bug_record(db: Session, payload: BugCreate, owner_id: Optional[int] = None) -> BugReport:
     validate_bug_payload(payload)
     bug = BugReport(
         bug_id=generate_bug_id(),
@@ -32,7 +32,13 @@ def create_bug_record(db: Session, payload: BugCreate) -> BugReport:
         status=payload.status or "new",
         error_logs=(payload.error_logs or "").strip() or None,
         stack_trace=(payload.stack_trace or "").strip() or None,
+        expected_behavior=(payload.expected_behavior or "").strip() or None,
+        actual_behavior=(payload.actual_behavior or "").strip() or None,
+        steps_to_reproduce=(payload.steps_to_reproduce or "").strip() or None,
+        environment=(payload.environment or "").strip() or None,
+        source_code=(payload.source_code or "").strip() or None,
         source=(payload.source or "manual").strip() or "manual",
+        owner_id=owner_id,
     )
     db.add(bug)
     db.commit()
@@ -40,8 +46,15 @@ def create_bug_record(db: Session, payload: BugCreate) -> BugReport:
     return bug
 
 
-def get_all_bugs(db: Session, severity: Optional[str] = None, status: Optional[str] = None):
+def get_all_bugs(
+    db: Session,
+    severity: Optional[str] = None,
+    status: Optional[str] = None,
+    owner_id: Optional[int] = None,
+):
     query = db.query(BugReport)
+    if owner_id is not None:
+        query = query.filter(BugReport.owner_id == owner_id)
     if severity:
         query = query.filter(BugReport.severity.ilike(f"%{severity}%"))
     if status:

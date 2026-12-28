@@ -2,7 +2,7 @@
 
 This local academic application stores software defects, runs five diagnostic agents and retrieves related cases using all-MiniLM-L6-v2 and Chroma. An administrator can promote reviewed fixes into searchable knowledge. The optional model council and proposed diffs are separate from normal diagnosis.
 
-Start with the [milestone matrix](MILESTONE_COMPLETION.md), [report](docs/m4_project_report.md), [technical index](docs/DOCUMENTATION_INDEX.md) and [demonstration](docs/m4_demo_scenarios.md).
+Start with the [milestone matrix](MILESTONE_COMPLETION.md), [report](docs/m4_project_report.md), [technical index](docs/DOCUMENTATION_INDEX.md), [Agile documentation](docs/AGILE_DOCUMENTATION.md), [MIT License](LICENSE) and [demonstration](docs/m4_demo_scenarios.md).
 
 ## Reproduce the environment
 
